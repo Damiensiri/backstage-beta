@@ -353,6 +353,12 @@ body.admin-section-spaces .space-editor-sheet{border-radius:28px}
   }
 }
 
-@media(max-width:375px){
+@media(max-width:520px){
   [data-admin-section="general"] .two-columns{grid-template-columns:minmax(0,1fr)}
+}
+
+.activity-time-fields label,
+.hour-exception-times label{
+  contain:inline-size;
+  overflow:clip;
 }

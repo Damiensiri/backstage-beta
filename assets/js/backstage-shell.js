@@ -10,7 +10,7 @@
     ["À facturer","billing.html","💶"],
     ["Alertes","administration.html?section=home-alert","⚠️"],
     ["Commandes","orders.html","🧾"],
-    ["Horaires","administration.html?section=general","🕘"],
+    ["Horaires","administration.html?section=general&v=20261208-hours-mobile-beta3","🕘"],
     ["Planning salariés","staff.html","👥"],
     ["Utilisateurs","users.html","👤"],
     ["Thèmes","themes.html","🎨"],
