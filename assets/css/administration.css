@@ -136,6 +136,42 @@ body.space-editor-open{overflow:hidden}
 .exception-item p{margin:5px 0 0;color:#d8e9f4;font-size:12px;line-height:1.4;white-space:pre-wrap}
 button.danger{border:1px solid #ffaaa766;background:#d05a5a2e;color:#ffc0bd}
 button.compact{width:auto;padding:8px 10px;font-size:11px}
+.hour-exception-panel :is(label, input, select){min-width:0;max-width:100%}
+.hour-exception-panel input:is([type="time"],[type="date"]){
+  display:block;
+  min-inline-size:0;
+  min-height:44px;
+  padding:9px 8px;
+  -webkit-appearance:none;
+  appearance:none;
+}
+.hour-exception-periods{display:grid;gap:8px;margin-top:8px}
+.hour-exception-periods:empty{display:none}
+.hour-exception-period{padding:10px;border:1px solid #ffffff24;border-radius:12px;background:#071b2b66}
+.hour-exception-times{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.hour-exception-times label{margin:0}
+.hour-exception-times input{font-variant-numeric:tabular-nums}
+.hour-exception-panel :is(#addHourExceptionPeriod,[data-remove-period]),
+#hourExceptionsList .hour-exception-actions button{
+  min-height:44px;
+  padding:8px 12px;
+  border:1px solid #ffffff35;
+  border-radius:10px;
+  background:#ffffff0e;
+  color:#e7f4ff;
+  font-size:12px;
+}
+.hour-exception-panel #addHourExceptionPeriod{margin:8px 0}
+.hour-exception-panel [data-remove-period]{margin-top:5px}
+#hourExceptionsList .exception-item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 14px}
+#hourExceptionsList .hour-exception-meta{color:#b9d6e6;white-space:normal}
+#hourExceptionsList .hour-exception-actions{display:flex;flex-wrap:wrap;gap:8px}
+#hourExceptionsList .hour-exception-actions button.danger{background:#d05a5a18;border-color:#ffaaa766;color:#ffc0bd}
+.hour-exception-slots{display:flex;flex-wrap:wrap;gap:5px 8px;margin:6px 0 0;padding:0;list-style:none}
+.hour-exception-slots li{padding:4px 7px;border-radius:6px;background:#ffffff0e;font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap}
+@media(max-width:520px){
+  #hourExceptionsList .exception-item{grid-template-columns:minmax(0,1fr)}
+}
 .program-tabs{display:flex;gap:8px;margin:12px 0;overflow-x:auto;padding-bottom:2px}
 .program-tabs button{flex:1 0 auto;width:auto;min-width:105px;border:1px solid #ffffff24;background:#ffffff0d;color:#d9ecf6}
 .program-tabs button.selected{border-color:#70c7f5;background:#70c7f526;color:#fff}

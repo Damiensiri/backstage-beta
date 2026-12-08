@@ -6,7 +6,7 @@
 <title>Espaces — Backstage bêta</title>
 <meta name="theme-color" content="#102b45">
 <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="assets/css/administration.css?v=20260831-1">
+  <link rel="stylesheet" href="assets/css/administration.css?v=20261208-hours-mobile-beta1">
 <link rel="stylesheet" href="assets/css/backstage-shell.css?v=20260831-1">
 </head>
 <body>
@@ -214,7 +214,7 @@
       <button id="saveGeneralSchedulesBtn" type="button">Enregistrer les horaires des écuries</button>
       <p id="generalSchedulesStatus" class="status" role="status"></p>
     </details>
-    <details class="panel collapsible-panel">
+    <details class="panel collapsible-panel hour-exception-panel">
       <summary><span class="panel-title">Exception ponctuelle horaires</span></summary>
       <p class="section-help">Remplace l’horaire d’un seul jour, sans modifier la programmation de fond.</p>
       <div class="two-columns">
@@ -232,26 +232,26 @@
       <label>Cible
         <select id="hourExceptionTarget"></select>
       </label>
-      <div class="three-columns">
         <label>Statut
           <select id="hourExceptionStatus">
             <option value="ouvert">Ouvert</option>
             <option value="ferme">Fermé</option>
           </select>
         </label>
-        <label>Ouverture
-          <input id="hourExceptionOpen" type="time">
-        </label>
-        <label>Fermeture
-          <input id="hourExceptionClose" type="time">
-        </label>
+      <div class="hour-exception-period">
+        <div class="hour-exception-times">
+          <label>Ouverture<input id="hourExceptionOpen" type="time"></label>
+          <label>Fermeture<input id="hourExceptionClose" type="time"></label>
+        </div>
       </div>
-      <div id="hourExceptionPeriods"></div>
+      <div class="hour-exception-periods" id="hourExceptionPeriods"></div>
       <button id="addHourExceptionPeriod" class="compact" type="button" hidden>Ajouter un créneau</button>
       <template id="hourExceptionPeriodTemplate">
-        <div class="three-columns" data-hour-exception-period>
-          <label>Ouverture<input type="time" data-period-open></label>
-          <label>Fermeture<input type="time" data-period-close></label>
+        <div class="hour-exception-period" data-hour-exception-period>
+          <div class="hour-exception-times">
+            <label>Ouverture<input type="time" data-period-open></label>
+            <label>Fermeture<input type="time" data-period-close></label>
+          </div>
           <button type="button" class="compact" data-remove-period>Retirer ce créneau</button>
         </div>
       </template>
@@ -325,7 +325,7 @@
 </main>
 <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
 <script src="assets/js/notification-format.js?v=20260831-1"></script>
-<script src="assets/js/administration.js?v=20261208-hour-periods-beta1"></script>
+<script src="assets/js/administration.js?v=20261208-hours-mobile-beta1"></script>
 <script src="assets/js/backstage-push.js?v=20260831-1"></script>
 <script src="assets/js/status-realtime.js?v=20260831-1"></script>
 <script src="assets/js/backstage-shell.js?v=20260906-prod-chevaux"></script>

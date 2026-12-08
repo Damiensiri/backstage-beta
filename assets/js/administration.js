@@ -818,14 +818,26 @@
       const statusLabel={ouvert:"Ouvert",ferme:"Fermé","hors-service":"Hors service"}[item.manualStatus]||item.manualStatus;
       const text=document.createElement("div");
       const title=document.createElement("strong");
-      title.textContent=`${item.date} · ${scopeLabel} · ${targetLabel}`;
+      title.textContent=targetLabel;
+      const meta=document.createElement("p");
+      meta.className="hour-exception-meta";
+      const [year,month,day]=item.date.split("-");
+      meta.textContent=`${day}/${month}/${year} · ${scopeLabel}`;
       const message=document.createElement("p");
       const periods=item.openingPeriods?.length?item.openingPeriods:
         (item.opensAt&&item.closesAt?[item]:[]);
-      message.textContent=periods.length
-        ? `${statusLabel} · ${periods.map(period=>`${period.opensAt}–${period.closesAt}`).join(" et ")}`
-        : `${statusLabel} · journée complète`;
-      text.append(title,message);
+      message.textContent=periods.length?statusLabel:`${statusLabel} · journée complète`;
+      text.append(title,meta,message);
+      if(periods.length){
+        const times=document.createElement("ul");
+        times.className="hour-exception-slots";
+        periods.forEach(period=>{
+          const time=document.createElement("li");
+          time.textContent=`${period.opensAt} – ${period.closesAt}`;
+          times.appendChild(time);
+        });
+        text.appendChild(times);
+      }
       const edit=document.createElement("button");
       edit.type="button";
       edit.className="compact";
@@ -850,6 +862,7 @@
       remove.textContent="Supprimer";
       remove.addEventListener("click",()=>deleteHourException(item));
       const actions=document.createElement("div");
+      actions.className="hour-exception-actions";
       actions.append(edit,remove);
       row.append(text,actions);
       elements.hourExceptionsList.appendChild(row);
