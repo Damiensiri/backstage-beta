@@ -246,6 +246,15 @@
           <input id="hourExceptionClose" type="time">
         </label>
       </div>
+      <div id="hourExceptionPeriods"></div>
+      <button id="addHourExceptionPeriod" class="compact" type="button" hidden>Ajouter un créneau</button>
+      <template id="hourExceptionPeriodTemplate">
+        <div class="three-columns" data-hour-exception-period>
+          <label>Ouverture<input type="time" data-period-open></label>
+          <label>Fermeture<input type="time" data-period-close></label>
+          <button type="button" class="compact" data-remove-period>Retirer ce créneau</button>
+        </div>
+      </template>
       <button id="saveHourExceptionBtn" type="button">Enregistrer l’exception horaire</button>
       <p id="hourExceptionStatusMessage" class="status" role="status"></p>
     </details>
@@ -316,7 +325,7 @@
 </main>
 <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
 <script src="assets/js/notification-format.js?v=20260831-1"></script>
-<script src="assets/js/administration.js?v=20261023-2"></script>
+<script src="assets/js/administration.js?v=20261208-hour-periods-beta1"></script>
 <script src="assets/js/backstage-push.js?v=20260831-1"></script>
 <script src="assets/js/status-realtime.js?v=20260831-1"></script>
 <script src="assets/js/backstage-shell.js?v=20260906-prod-chevaux"></script>

@@ -820,16 +820,38 @@
       const title=document.createElement("strong");
       title.textContent=`${item.date} · ${scopeLabel} · ${targetLabel}`;
       const message=document.createElement("p");
-      message.textContent=item.opensAt&&item.closesAt
-        ? `${statusLabel} · ${item.opensAt}–${item.closesAt}`
+      const periods=item.openingPeriods?.length?item.openingPeriods:
+        (item.opensAt&&item.closesAt?[item]:[]);
+      message.textContent=periods.length
+        ? `${statusLabel} · ${periods.map(period=>`${period.opensAt}–${period.closesAt}`).join(" et ")}`
         : `${statusLabel} · journée complète`;
       text.append(title,message);
+      const edit=document.createElement("button");
+      edit.type="button";
+      edit.className="compact";
+      edit.textContent="Modifier";
+      edit.addEventListener("click",()=>{
+        elements.hourExceptionDate.value=item.date;
+        elements.hourExceptionScope.value=item.scope;
+        renderHourExceptionTargets();
+        elements.hourExceptionTarget.value=item.targetSlug;
+        elements.hourExceptionStatusSelect.value=item.manualStatus;
+        elements.hourExceptionOpen.value=periods[0]?.opensAt||"";
+        elements.hourExceptionClose.value=periods[0]?.closesAt||"";
+        hourExceptionPeriods.replaceChildren();
+        periods.slice(1).forEach(period=>appendHourExceptionPeriod(period));
+        updateHourExceptionPeriods();
+        elements.hourExceptionDate.closest("details").open=true;
+        elements.hourExceptionDate.focus();
+      });
       const remove=document.createElement("button");
       remove.type="button";
       remove.className="danger compact";
       remove.textContent="Supprimer";
       remove.addEventListener("click",()=>deleteHourException(item));
-      row.append(text,remove);
+      const actions=document.createElement("div");
+      actions.append(edit,remove);
+      row.append(text,actions);
       elements.hourExceptionsList.appendChild(row);
     });
   }
@@ -1139,15 +1161,48 @@
     }catch(error){setStatus(elements.exceptionStatus,error.message,"error");}
   });
 
+  const hourExceptionPeriods=document.getElementById("hourExceptionPeriods");
+  const addHourExceptionPeriod=document.getElementById("addHourExceptionPeriod");
+  function updateHourExceptionPeriods(){
+    const available=elements.hourExceptionScope.value==="work"&&elements.hourExceptionStatusSelect.value==="ouvert";
+    hourExceptionPeriods.hidden=!available;
+    addHourExceptionPeriod.hidden=!available;
+    addHourExceptionPeriod.disabled=hourExceptionPeriods.children.length>=7;
+  }
+  function appendHourExceptionPeriod({opensAt="",closesAt=""}={}){
+    const row=document.getElementById("hourExceptionPeriodTemplate").content.firstElementChild.cloneNode(true);
+    row.querySelector("[data-period-open]").value=opensAt;
+    row.querySelector("[data-period-close]").value=closesAt;
+    row.querySelector("[data-remove-period]").addEventListener("click",()=>{
+      row.remove();
+      updateHourExceptionPeriods();
+      addHourExceptionPeriod.focus();
+    });
+    hourExceptionPeriods.appendChild(row);
+    return row;
+  }
+  addHourExceptionPeriod?.addEventListener("click",()=>{
+    const row=appendHourExceptionPeriod();
+    updateHourExceptionPeriods();
+    row.querySelector("[data-period-open]").focus();
+  });
   elements.hourExceptionScope?.addEventListener("change",renderHourExceptionTargets);
   elements.hourExceptionScope?.addEventListener("change",()=>{
     if(elements.hourExceptionScope.value==="general"&&elements.hourExceptionStatusSelect?.value==="hors-service"){
       elements.hourExceptionStatusSelect.value="ferme";
     }
+    updateHourExceptionPeriods();
   });
+  elements.hourExceptionStatusSelect?.addEventListener("change",updateHourExceptionPeriods);
+  if(addHourExceptionPeriod)updateHourExceptionPeriods();
   elements.saveHourException?.addEventListener("click",async()=>{
     setStatus(elements.hourExceptionStatusMessage,"Enregistrement…");
     try{
+      const firstPeriod={opensAt:elements.hourExceptionOpen.value,closesAt:elements.hourExceptionClose.value};
+      const extraPeriods=hourExceptionPeriods.hidden?[]:[...hourExceptionPeriods.children].map(row=>({
+        opensAt:row.querySelector("[data-period-open]").value,
+        closesAt:row.querySelector("[data-period-close]").value
+      }));
       await api("/api/admin/hour-exceptions",{
         method:"POST",
         body:JSON.stringify({
@@ -1155,8 +1210,8 @@
           scope:elements.hourExceptionScope.value,
           targetSlug:elements.hourExceptionTarget.value,
           manualStatus:elements.hourExceptionStatusSelect.value,
-          opensAt:elements.hourExceptionOpen.value,
-          closesAt:elements.hourExceptionClose.value
+          ...firstPeriod,
+          ...(extraPeriods.length?{openingPeriods:[firstPeriod,...extraPeriods]}:{})
         })
       });
       await refreshOperations();
