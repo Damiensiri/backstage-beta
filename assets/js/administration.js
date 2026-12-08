@@ -683,13 +683,14 @@
           line.dataset.activity=activity;
           line.innerHTML=`
             <strong>${label}</strong>
-            <span>${activity==="liberte"?"Liberté":"Longe"}</span>
             <select data-field="enabled" aria-label="${activity} ${label}">
               <option value="non">NON</option>
               <option value="oui">OUI</option>
             </select>
-            <input data-field="startsAt" type="time" value="${esc(row.startsAt)}" aria-label="Début ${activity} ${label}">
-            <input data-field="endsAt" type="time" value="${esc(row.endsAt)}" aria-label="Fin ${activity} ${label}">
+            <div class="activity-time-fields">
+              <label>Début<input data-field="startsAt" type="time" value="${esc(row.startsAt)}" aria-label="Début ${activity} ${label}"></label>
+              <label>Fin<input data-field="endsAt" type="time" value="${esc(row.endsAt)}" aria-label="Fin ${activity} ${label}"></label>
+            </div>
           `;
           line.querySelector('[data-field="enabled"]').value=row.enabled||"non";
           group.appendChild(line);
