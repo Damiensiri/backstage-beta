@@ -25,17 +25,89 @@ async function uploadImage(blob){const response=await fetch(apiBase+"/api/admin/
 byId("productImageFile").onchange=async event=>{const file=event.target.files?.[0];if(!file)return;setStatus("Préparation de l’image…");try{pendingImageBlob=await compressImage(file);const preview=byId("productImagePreview");preview.src=URL.createObjectURL(pendingImageBlob);preview.hidden=false;setStatus("Image prête à être envoyée.","success")}catch(error){pendingImageBlob=null;setStatus(error.message,"error")}};
 productForm.onsubmit=async event=>{event.preventDefault();const id=byId("productId").value,category=byId("productCategory").value;try{if(pendingImageBlob){setStatus("Envoi de l’image…");byId("productImage").value=await uploadImage(pendingImageBlob)}const payload={category,name:byId("productName").value,price:Number(byId("productPrice").value),position:Number(byId("productPosition").value),description:byId("productDescription").value,image:byId("productImage").value,badge:byId("productBadge").value,featured:byId("productFeatured").checked,active:byId("productActive").checked};if(!id)payload.id=category.slice(0,2)+Date.now().toString(36);await api(id?`/api/admin/catalog/${id}`:"/api/admin/catalog",{method:id?"PUT":"POST",body:JSON.stringify(payload)});hideProductForm();setStatus("Article enregistré.","success");await load()}catch(error){setStatus(error.message,"error")}};
 async function deleteProduct(id){if(!confirm("Supprimer cet article ? S’il appartient déjà à une commande, il sera simplement désactivé."))return;try{const result=await api(`/api/admin/catalog/${id}`,{method:"DELETE"});setStatus(result.archived?"Article utilisé dans l’historique : il a été désactivé.":"Article supprimé.","success");await load()}catch(error){setStatus(error.message,"error")}}
-async function saveOrder(row){const button=row.querySelector("[data-save]");button.disabled=true;try{const data=await api(`/api/admin/orders/${row.dataset.order}`,{method:"PATCH",body:JSON.stringify({status:row.querySelector("[data-status]").value,comment:row.querySelector("[data-comment]").value,billed:row.querySelector("[data-billed]").checked})});setStatus(data.email?.requested&&!data.email?.sent?"Commande enregistrée, mais email non confirmé.":"Commande enregistrée.","success");await load()}catch(error){setStatus(error.message,"error");button.disabled=false}}
+async function saveOrder(row){
+  const button=row.querySelector("[data-save]");
+  const previous=orders.find(order=>String(order.id)===row.dataset.order);
+  button.disabled=true;
+  try{
+    const data=await api(`/api/admin/orders/${row.dataset.order}`,{method:"PATCH",body:JSON.stringify({
+      status:row.querySelector("[data-status]").value,comment:row.querySelector("[data-comment]").value,
+      billed:row.querySelector("[data-billed]").checked
+    })});
+    const credited=!previous?.cardCreditedAt&&data.order?.cardCreditedAt;
+    const message=credited?`${data.order.manualCardUnits} mises créditées. La carte est dans « À facturer ».`:"Commande enregistrée.";
+    await load();
+    setStatus(data.email?.requested&&!data.email?.sent?message+" E-mail non confirmé.":message,"success");
+  }catch(error){setStatus(error.message,"error")}
+  finally{button.disabled=false}
+}
 function renderCardProduct(){const form=byId("cardProductForm"),cards=activeCategory==="cards";form.hidden=!cards;byId("newProductBtn").hidden=cards;byId("dragHelp").hidden=cards||productState!=="active";if(!cards)return;byId("cardProductName").value=cardProduct?.name||"Carte paddock";byId("cardProductUnits").value=cardProduct?.units||10;byId("cardProductPrice").value=cardProduct?.price??40;byId("cardProductDescription").value=cardProduct?.description||"";byId("cardProductActive").checked=cardProduct?cardProduct.active:true}
 function renderManualSelectors(){byId("manualCustomer").innerHTML='<option value="">Choisir un client</option>'+users.filter(user=>user.status==="active"&&user.approvalStatus==="approved").map(user=>`<option value="${user.id}">${esc(user.lastName)} ${esc(user.firstName)} · ${esc(user.email)}</option>`).join("");byId("manualStatus").innerHTML=Object.entries(labels).map(([value,label])=>`<option value="${value}" ${value==="pending"?"selected":""}>${label}</option>`).join("");renderManualProductOptions();renderManualItems()}
-function renderManualProductOptions(){const source=byId("manualSource").value;const visible=activeProductsForManual().filter(product=>source==="panier"||product.category===source);byId("manualProduct").innerHTML=visible.map(product=>`<option value="${esc(product.id)}">${esc(product.name)} · ${money(product.price)}</option>`).join("")||'<option value="">Aucun article actif</option>'}
+function renderManualProductOptions(){
+  const source=byId("manualSource").value;
+  byId("manualSource").dataset.previous=source;
+  const isCard=source==="paddock-card";
+  const visible=isCard
+    ? (cardProduct?.active?[{...cardProduct,id:"paddock-card",name:`${cardProduct.name} · ${cardProduct.units} mises`}]:[])
+    : activeProductsForManual().filter(product=>source==="panier"||product.category===source);
+  byId("manualProduct").innerHTML=visible.map(product=>`<option value="${esc(product.id)}">${esc(product.name)} · ${money(product.price)}</option>`).join("")||'<option value="">Aucun article actif</option>';
+  byId("manualCardHelp").hidden=!isCard;
+  byId("manualQuantity").disabled=isCard;
+  byId("manualStatus").disabled=isCard;
+  byId("manualBilled").disabled=isCard;
+  if(isCard){byId("manualQuantity").value=1;byId("manualStatus").value="pending";byId("manualBilled").checked=false}
+}
 function renderManualItems(){const total=manualItems.reduce((sum,item)=>sum+item.price*item.quantity,0);byId("manualItems").innerHTML=manualItems.length?manualItems.map((item,index)=>`<div class="manual-item"><span>${esc(item.name)} × ${item.quantity}</span><strong>${money(item.price*item.quantity)}</strong><button type="button" data-remove-manual-item="${index}" aria-label="Retirer">×</button></div>`).join("")+`<div class="manual-total"><span>Total</span><strong>${money(total)}</strong></div>`:'<p class="empty">Aucun article ajouté.</p>';byId("manualItems").querySelectorAll("[data-remove-manual-item]").forEach(button=>button.onclick=()=>{manualItems.splice(Number(button.dataset.removeManualItem),1);renderManualItems()})}
 function resetManualOrder(){manualItems=[];byId("manualOrderForm").reset();byId("manualQuantity").value=1;renderManualSelectors()}
-byId("addManualItemBtn").onclick=()=>{const id=byId("manualProduct").value,quantity=Number(byId("manualQuantity").value),product=products.find(item=>item.id===id&&item.active);if(!product||!Number.isInteger(quantity)||quantity<1||quantity>99)return;const existing=manualItems.find(item=>item.productId===id);if(existing)existing.quantity=Math.min(99,existing.quantity+quantity);else manualItems.push({productId:id,name:product.name,price:product.price,quantity});renderManualItems()};
-byId("manualSource").onchange=renderManualProductOptions;
+byId("addManualItemBtn").onclick=()=>{
+  const id=byId("manualProduct").value;
+  if(id==="paddock-card"){
+    if(cardProduct?.active)manualItems=[{productId:id,name:cardProduct.name,price:cardProduct.price,quantity:1}];
+  }else{
+    const quantity=Number(byId("manualQuantity").value);
+    const product=products.find(item=>item.id===id&&item.active);
+    if(!product||!Number.isInteger(quantity)||quantity<1||quantity>99)return;
+    const existing=manualItems.find(item=>item.productId===id);
+    if(existing)existing.quantity=Math.min(99,existing.quantity+quantity);
+    else manualItems.push({productId:id,name:product.name,price:product.price,quantity});
+  }
+  renderManualItems();
+};
+byId("manualSource").onchange=()=>{
+  const isCard=byId("manualSource").value==="paddock-card";
+  if(manualItems.length&&isCard!==manualItems.some(item=>item.productId==="paddock-card")){
+    if(!confirm("Changer de type de commande et retirer les articles ajoutés ?")){
+      byId("manualSource").value=byId("manualSource").dataset.previous||"services";
+      return;
+    }
+    manualItems=[];
+    renderManualItems();
+  }
+  renderManualProductOptions();
+};
 byId("toggleManualOrderBtn").onclick=()=>{const form=byId("manualOrderForm");form.hidden=!form.hidden;if(!form.hidden)renderManualSelectors()};
 byId("cancelManualOrderBtn").onclick=()=>{byId("manualOrderForm").hidden=true;resetManualOrder()};
-byId("manualOrderForm").onsubmit=async event=>{event.preventDefault();try{const payload={userId:Number(byId("manualCustomer").value),source:byId("manualSource").value,status:byId("manualStatus").value,comment:byId("manualComment").value,billed:byId("manualBilled").checked,sendEmail:byId("manualEmail").checked,items:manualItems.map(item=>({productId:item.productId,quantity:item.quantity}))};if(!payload.userId)throw new Error("Choisissez un client");if(!payload.items.length)throw new Error("Ajoutez au moins un article");const result=await api("/api/admin/orders",{method:"POST",body:JSON.stringify(payload)});setStatus(result.email?.requested&&!result.email?.sent?"Commande créée, mais email non confirmé.":"Commande créée.","success");byId("manualOrderForm").hidden=true;resetManualOrder();await load()}catch(error){setStatus(error.message,"error")}};
+byId("manualOrderForm").onsubmit=async event=>{
+  event.preventDefault();
+  const button=event.submitter;
+  if(button?.disabled)return;
+  if(button)button.disabled=true;
+  try{
+    const source=byId("manualSource").value;
+    const payload={userId:Number(byId("manualCustomer").value),source:source==="paddock-card"?"panier":source,
+      status:byId("manualStatus").value,comment:byId("manualComment").value,billed:byId("manualBilled").checked,
+      sendEmail:byId("manualEmail").checked,items:manualItems.map(({productId,quantity})=>({productId,quantity}))};
+    if(!payload.userId)throw new Error("Choisissez un client");
+    if(!payload.items.length)throw new Error("Ajoutez au moins un article");
+    const result=await api("/api/admin/orders",{method:"POST",body:JSON.stringify(payload)});
+    byId("manualOrderForm").hidden=true;
+    resetManualOrder();
+    await load();
+    const message=result.order?.manualCardUnits?"Commande de carte créée. Validez-la pour créditer le client.":"Commande créée.";
+    setStatus(result.email?.requested&&!result.email?.sent?message+" E-mail non confirmé.":message,"success");
+  }catch(error){setStatus(error.message,"error")}
+  finally{if(button)button.disabled=false}
+};
 byId("cardProductForm").onsubmit=async event=>{event.preventDefault();try{await api("/api/admin/card-product",{method:"PUT",body:JSON.stringify({name:byId("cardProductName").value,units:Number(byId("cardProductUnits").value),price:Number(byId("cardProductPrice").value),description:byId("cardProductDescription").value,active:byId("cardProductActive").checked})});setStatus("Carte enregistrée.","success");await load()}catch(error){setStatus(error.message,"error")}};
 async function load(){setStatus("Chargement…");try{const [orderData,catalogData,cardData,userData]=await Promise.all([api("/api/admin/orders"),api("/api/admin/catalog"),api("/api/admin/card-product"),api("/api/admin/users")]);orders=orderData.orders||[];products=catalogData.products||[];users=Array.isArray(userData)?userData:[];cardProduct=cardData.product;renderProducts();renderCardProduct();renderOrders();renderManualSelectors();setStatus("Catalogue et commandes D1 chargés.","success")}catch(error){setStatus(error.message,"error")}}
 document.querySelectorAll("[data-order-tab]").forEach(button=>button.onclick=()=>{orderTab=button.dataset.orderTab;document.querySelectorAll("[data-order-tab]").forEach(tab=>tab.classList.toggle("is-active",tab===button));renderOrders()});

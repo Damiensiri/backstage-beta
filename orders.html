@@ -39,6 +39,7 @@
             <option value="soins">Soins</option>
             <option value="laverie">Laverie</option>
             <option value="panier">Panier</option>
+            <option value="paddock-card">Carte de mise en liberté</option>
           </select>
         </label>
         <label>Article
@@ -52,6 +53,7 @@
         <button id="addManualItemBtn" class="secondary" type="button">Ajouter l’article</button>
       </div>
       <div id="manualItems" class="manual-items"><p class="empty">Aucun article ajouté.</p></div>
+      <p id="manualCardHelp" class="empty" hidden>La carte est enregistrée en attente. Passe la commande à « Validée » pour créditer le client et l’inscrire dans « À facturer ».</p>
       <div class="field-grid">
         <label>Statut
           <select id="manualStatus"></select>
@@ -133,7 +135,7 @@
     <div class="form-actions"><button type="submit">Enregistrer la carte</button></div>
   </form>
 </main>
-<script src="assets/js/orders.js?v=20260831-1"></script>
+<script src="assets/js/orders.js?v=20261209-card-orders-beta1"></script>
 <script src="assets/js/backstage-shell.js?v=20261208-hours-mobile-beta3"></script>
 </body>
 </html>
