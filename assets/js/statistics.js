@@ -43,8 +43,8 @@
       element("span",`Dernière connexion · ${lastLogin}`));
     const metrics=element("div",undefined,"account-metrics");
     const visits=account.visits===1?"1 ouverture":`${number.format(account.visits)} ouvertures`;
-    metrics.append(element("strong",account.visits?duration(account.activeSeconds):"Aucune activité"),
-      element("span",account.visits?visits:"Sur cette période"));
+    metrics.append(element("strong",account.visits?duration(account.activeSeconds):"Connexion seule"),
+      element("span",account.visits?visits:"Aucune page mesurée"));
     summary.append(identity,metrics);
     const timestamps=element("dl",undefined,"account-timestamps");
     const lastSeen=account.lastSeenAt?date.format(Date.parse(account.lastSeenAt)):"—";
@@ -77,7 +77,7 @@
     const filtered=accounts.filter(account=>normalize(`${account.name} ${account.email}`).includes(query));
     const open=new Set([...list.querySelectorAll("details[open]")].map(details=>details.dataset.account));
     list.replaceChildren(...filtered.map(account=>accountCard(account,open.has(String(account.id))||filtered.length===1)));
-    status.textContent=filtered.length?"":query?"Aucun compte ne correspond à la recherche.":"Aucun compte bêta.";
+    status.textContent=filtered.length?"":query?"Aucun compte ne correspond à la recherche.":"Aucun compte actif sur cette période.";
   }
 
   async function load(){
@@ -96,7 +96,7 @@
       const data=await response.json();
       if(current.signal.aborted)return;
       accounts=data.accounts;
-      get("totalActiveAccounts").textContent=number.format(accounts.filter(account=>account.visits>0).length);
+      get("totalActiveAccounts").textContent=number.format(accounts.length);
       get("totalPageVisits").textContent=number.format(accounts.reduce((sum,account)=>sum+account.visits,0));
       get("totalActiveTime").textContent=duration(accounts.reduce((sum,account)=>sum+account.activeSeconds,0));
       totals.hidden=false;
