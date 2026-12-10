@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#090b0f">
+  <link rel="manifest" href="manifest.webmanifest">
+  <title>Statistiques — Backstage bêta</title>
+  <link rel="stylesheet" href="assets/css/backstage-shell.css?v=20260831-1">
+  <link rel="stylesheet" href="assets/css/statistics.css?v=20261210-activite-beta1">
+</head>
+<body class="statistics-page">
+  <main class="statistics-shell">
+    <header class="statistics-header">
+      <h1>Statistiques</h1>
+      <p>Activité des comptes dans la PWA bêta.</p>
+    </header>
+
+    <div class="statistics-filters">
+      <label>Période<select id="activityPeriod">
+        <option value="1">Dernières 24 heures</option>
+        <option value="7" selected>7 derniers jours</option>
+        <option value="30">30 derniers jours</option>
+      </select></label>
+      <label>Rechercher un compte<input id="activitySearch" type="search" autocomplete="off" placeholder="Nom ou adresse email"></label>
+      <button id="refreshActivity" type="button">Actualiser</button>
+    </div>
+
+    <dl id="activityTotals" class="statistics-totals" hidden>
+      <div><dt>Comptes avec activité</dt><dd id="totalActiveAccounts"></dd></div>
+      <div><dt>Pages ouvertes</dt><dd id="totalPageVisits"></dd></div>
+      <div><dt>Temps actif estimé</dt><dd id="totalActiveTime"></dd></div>
+    </dl>
+
+    <section aria-labelledby="accountsTitle">
+      <h2 id="accountsTitle">Activité par compte</h2>
+      <p id="activityStatus" role="status">Chargement…</p>
+      <div id="activityAccounts" class="statistics-accounts"></div>
+    </section>
+  </main>
+
+  <script src="assets/js/statistics.js?v=20261210-activite-beta1"></script>
+  <script src="assets/js/backstage-shell.js?v=20261210-activite-beta1"></script>
+</body>
+</html>
