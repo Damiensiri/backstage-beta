@@ -12,8 +12,8 @@
     ["Commandes","orders.html","🧾"],
     ["Horaires","administration.html?section=general&v=20261208-hours-mobile-beta3","🕘"],
     ["Planning salariés","staff.html","👥"],
-    ["Utilisateurs","users.html","👤"],
     ["Statistiques","statistics.html","📊"],
+    ["Utilisateurs","users.html","👤"],
     ["Thèmes","themes.html","🎨"],
     ["Paramètres","administration.html?section=settings","⚙️"]
   ];
