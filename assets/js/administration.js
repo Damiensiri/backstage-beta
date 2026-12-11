@@ -240,7 +240,7 @@
       const name=document.createElement("strong");
       name.textContent=space.label;
       const detail=document.createElement("span");
-      const statusLabel={ouvert:"Ouvert",prevision:"Prévision",ferme:"Fermé","hors-service":"Hors service"}[current.statut_auto||space.manual_status]||"—";
+      const statusLabel={ouvert:"Ouvert",prevision:"Prévision",reserve:"Réservé",ferme:"Fermé","hors-service":"Hors service"}[current.statut_auto||space.manual_status]||"—";
       const baseHours=schedule?`${schedule.opens_at}–${schedule.closes_at}`:"—";
       const effectiveHours=current.horaire_affiche?current.horaire_affiche.replace(/\s-\s/g,"–"):baseHours;
       const effectiveNote=effectiveHours!==baseHours?` · aujourd’hui ${effectiveHours}`:"";
