@@ -362,3 +362,27 @@ body.admin-section-spaces .space-editor-sheet{border-radius:28px}
   contain:inline-size;
   overflow:clip;
 }
+
+.work-reservation-form { padding: 0; border: 0; margin: 0; min-width: 0; }
+#workReservationBadge { margin-left: auto; color: #ffce80; font-size: .75rem; white-space: nowrap; }
+button.work-reservation-reminder { width: 100%; margin-bottom: 12px; color: #ffce80; }
+.work-reservation-navigation { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 8px; text-align: center; }
+.work-reservation-navigation button { width: 44px; min-height: 44px; font-size: 20px; }
+.work-reservation-tools, .work-reservation-tabs, .work-reservation-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 9px 0 12px; }
+.work-reservation-tools { justify-content: center; }
+.work-reservation-tabs button, .work-reservation-actions button { min-height: 42px; }
+.work-reservation-tabs button[aria-pressed="true"] { border-color: #80c9f3; background: #2a5977; }
+.work-reservation-days { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.work-reservation-day { min-width: 0; padding: 10px; border: 1px solid #ffffff20; border-radius: 12px; }
+.work-reservation-day h3 { margin: 0 0 7px; font-size: .9rem; }
+.work-reservation-day h3::first-letter { text-transform: uppercase; }
+.work-reservation-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)) auto; align-items: end; gap: 6px; margin-bottom: 8px; }
+.work-reservation-row label { margin: 0; min-width: 0; }
+.work-reservation-row input { display: block; min-width: 0; width: 100%; margin-top: 3px; padding: 5px; height: 38px; }
+.work-reservation-row label, .work-reservation-row button { font-size: 11px; }
+.work-reservation-row button { min-height: 38px; padding: 5px 7px; }
+.work-reservation-actions button { flex: 1 1 170px; }
+.work-reservation-form button:disabled { opacity: .5; cursor: default; }
+@media (max-width: 650px) {
+  .work-reservation-days { grid-template-columns: minmax(0, 1fr); }
+}

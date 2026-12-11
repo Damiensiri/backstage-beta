@@ -180,6 +180,8 @@
     }
   }
 
+  const workReservations=window.mountWorkReservations(api);
+
   async function loadAll(){
     setStatus(elements.connectionStatus,"Chargement…");
     try{
@@ -193,6 +195,7 @@
       localStorage.setItem("notifications_beta_admin_token",config.token);
       render();
       renderOperations();
+      if(!document.querySelector('[data-admin-section="spaces"]').hidden)workReservations.connect();
       setStatus(elements.connectionStatus,"Administration connectée.","success");
     }catch(error){
       setStatus(elements.connectionStatus,error.message,"error");

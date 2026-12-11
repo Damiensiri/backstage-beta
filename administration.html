@@ -6,7 +6,7 @@
 <title>Espaces — Backstage bêta</title>
 <meta name="theme-color" content="#102b45">
 <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="assets/css/administration.css?v=20261208-hours-mobile-beta3">
+  <link rel="stylesheet" href="assets/css/administration.css?v=20261211-reservations-beta1">
 <link rel="stylesheet" href="assets/css/backstage-shell.css?v=20260831-1">
 </head>
 <body>
@@ -92,6 +92,33 @@
       <p class="section-help">Touchez un statut pour le changer immédiatement. Le chevron ouvre tous les réglages.</p>
       <div id="spacePills" class="space-pills"></div>
       <p id="spaceListStatus" class="status" role="status"></p>
+    </details>
+    <details id="workReservationPanel" class="panel collapsible-panel">
+      <summary><span class="panel-title">Réservations Carrière et Manège</span><span id="workReservationBadge" hidden>À valider</span></summary>
+      <p class="section-help">Préparez vos créneaux, puis validez la semaine pour les afficher dans la PWA. Chaque espace montre jusqu’à trois jours de réservation à venir.</p>
+      <fieldset class="work-reservation-form">
+        <button id="workReservationReminder" class="secondary work-reservation-reminder" type="button" hidden></button>
+        <div class="work-reservation-navigation">
+          <button type="button" class="secondary" data-week-offset="-7" aria-label="Semaine précédente">‹</button>
+          <strong id="workReservationWeek"></strong>
+          <button type="button" class="secondary" data-week-offset="7" aria-label="Semaine suivante">›</button>
+        </div>
+        <div class="work-reservation-tools">
+          <button type="button" class="secondary" data-week-offset="0">Cette semaine</button>
+          <button type="button" class="secondary" id="reloadWorkReservationWeek">Recharger</button>
+        </div>
+        <p id="workReservationState" class="section-help"></p>
+        <div class="work-reservation-tabs" aria-label="Choisir un espace">
+          <button type="button" class="secondary" data-reservation-space="carriere" aria-pressed="true">Carrière</button>
+          <button type="button" class="secondary" data-reservation-space="manege" aria-pressed="false">Manège</button>
+        </div>
+        <div id="workReservationDays" class="work-reservation-days"></div>
+        <div class="work-reservation-actions">
+          <button id="saveWorkReservationDraft" class="secondary" type="button">Enregistrer le brouillon</button>
+          <button id="publishWorkReservationWeek" type="button">Valider et afficher</button>
+        </div>
+      </fieldset>
+      <p id="workReservationNotice" class="status" role="status"></p>
     </details>
     <div id="spaceEditor" class="space-editor-overlay" hidden>
     <div class="space-editor-sheet" role="dialog" aria-modal="true" aria-labelledby="spaceEditorTitle">
@@ -325,7 +352,8 @@
 </main>
 <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
 <script src="assets/js/notification-format.js?v=20260831-1"></script>
-<script src="assets/js/administration.js?v=20261208-hours-mobile-beta3"></script>
+<script src="assets/js/work-reservations.js?v=20261211-reservations-beta1"></script>
+<script src="assets/js/administration.js?v=20261211-reservations-beta1"></script>
 <script src="assets/js/backstage-push.js?v=20260831-1"></script>
 <script src="assets/js/status-realtime.js?v=20260831-1"></script>
 <script src="assets/js/backstage-shell.js?v=ordre-statistiques-beta1"></script>
