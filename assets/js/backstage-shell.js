@@ -1,7 +1,7 @@
 (function(){
   const links=[
     ["Accueil","index.html","⌂"],
-    ["Espaces","administration.html?section=spaces","🏇"],
+    ["Espaces","administration.html?section=spaces&v=20261211-reservations-mobile-beta3","🏇"],
     ["Planning","planning.html","🐴"],
     ["Chevaux","horses.html","🐎"],
     ["Paddocks","paddocks.html","🗓️"],
