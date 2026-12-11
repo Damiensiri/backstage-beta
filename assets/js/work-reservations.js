@@ -69,12 +69,18 @@ window.mountWorkReservations=function(api){
       const input=element("input");
       input.type="time";
       input.value=slot[key];
-      input.addEventListener("input",()=>{
+      const value=element("span",input.value||"—","work-reservation-time-value");
+      value.setAttribute("aria-hidden","true");
+      function updateTime(){
+        if(slot[key]===input.value)return;
         slot[key]=input.value;
+        value.textContent=input.value||"—";
         modify();
-      });
+      }
+      input.addEventListener("input",updateTime);
+      input.addEventListener("change",updateTime);
       const control=element("span",null,"work-reservation-time");
-      control.append(input);
+      control.append(value,input);
       label.append(control);
       row.append(label);
     }

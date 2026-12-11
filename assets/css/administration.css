@@ -434,6 +434,30 @@ button.work-reservation-reminder { width: 100%; margin-bottom: 12px; color: #ffc
   text-align: center;
 }
 .work-reservation-time input[type="time"]::-webkit-datetime-edit { padding: 0; }
+.work-reservation-time-value { display: none; }
+@media (max-width: 650px), (pointer: coarse) {
+  .work-reservation-time {
+    position: relative;
+    display: grid;
+    place-items: center;
+    height: 46px;
+  }
+  .work-reservation-time-value {
+    display: block;
+    font-size: 16px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+    color: #fff;
+    pointer-events: none;
+  }
+  .work-reservation-time input[type="time"] {
+    position: absolute;
+    inset: 0;
+    height: 100%;
+    opacity: 0;
+  }
+}
 .work-reservation-row button.work-reservation-remove { width: 44px; height: 46px; padding: 0; font-size: 20px; }
 .work-reservation-actions {
   display: grid;

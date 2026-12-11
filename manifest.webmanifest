@@ -2,7 +2,7 @@
   "name": "Backstage Écurie D. Siri — Bêta",
   "short_name": "Backstage Bêta",
   "id": "/backstage-beta/",
-  "start_url": "/backstage-beta/?v=20261211-backstage-beta4",
+  "start_url": "/backstage-beta/?v=20261211-backstage-beta5",
   "scope": "/backstage-beta/",
   "display": "standalone",
   "background_color": "#090b0f",
