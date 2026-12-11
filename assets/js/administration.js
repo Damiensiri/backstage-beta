@@ -195,7 +195,6 @@
       localStorage.setItem("notifications_beta_admin_token",config.token);
       render();
       renderOperations();
-      if(!document.querySelector('[data-admin-section="spaces"]').hidden)workReservations.connect();
       setStatus(elements.connectionStatus,"Administration connectée.","success");
     }catch(error){
       setStatus(elements.connectionStatus,error.message,"error");
@@ -340,6 +339,7 @@
     renderSelectedSpace();
     const space=operations.spaces.find(item=>item.slug===slug);
     elements.spaceEditorTitle.textContent=`Modifier ${space?.label||"l’espace"}`;
+    workReservations.select(slug);
     elements.spaceEditor.hidden=false;
     document.body.classList.add("space-editor-open");
     elements.closeSpaceEditor.focus();
@@ -1101,6 +1101,7 @@
 
   elements.spaceSelect.addEventListener("change",renderSelectedSpace);
   function closeSpaceEditor(){
+    if(!elements.spaceEditor.hidden&&!workReservations.close())return;
     elements.spaceEditor.hidden=true;
     document.body.classList.remove("space-editor-open");
   }
