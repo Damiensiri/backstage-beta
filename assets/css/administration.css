@@ -392,11 +392,55 @@ button.work-reservation-reminder { width: 100%; margin-bottom: 12px; color: #ffc
 .work-reservation-day-count { font-size: .76rem; color: #b9d6e6; }
 .work-reservation-day-body { padding: 0 9px 9px; }
 .work-reservation-day-body > button { min-height: 40px; }
-.work-reservation-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)) 44px; align-items: end; gap: 6px; margin-bottom: 8px; }
+.work-reservation-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) 44px;
+  align-items: end;
+  gap: 8px;
+  margin-bottom: 8px;
+}
 .work-reservation-row label { margin: 0; min-width: 0; font-size: 11px; }
-.work-reservation-row input { display: block; min-width: 0; width: 100%; margin-top: 3px; padding: 5px; height: 44px; }
-.work-reservation-row button.work-reservation-remove { width: 44px; height: 44px; padding: 0; font-size: 20px; }
-.work-reservation-actions button { flex: 1 1 170px; }
+.work-reservation-time {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  margin-top: 4px;
+  border: 1px solid #ffffff30;
+  border-radius: 12px;
+  background: #061827;
+}
+.work-reservation-time:focus-within { border-color: #70c7f5; box-shadow: 0 0 0 2px #70c7f529; }
+.work-reservation-time input[type="time"] {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  height: 44px;
+  margin: 0;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  appearance: none;
+  -webkit-appearance: none;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.work-reservation-time input[type="time"]::-webkit-date-and-time-value {
+  min-width: 0;
+  margin: 0;
+  text-align: center;
+}
+.work-reservation-time input[type="time"]::-webkit-datetime-edit { padding: 0; }
+.work-reservation-row button.work-reservation-remove { width: 44px; height: 46px; padding: 0; font-size: 20px; }
+.work-reservation-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-bottom: 0;
+}
+.work-reservation-actions button { min-width: 0; width: 100%; padding: 7px 5px; font-size: .79rem; line-height: 1.2; }
 .work-reservation-form button:disabled { opacity: .5; cursor: default; }
 @media (max-width: 650px) {
   .work-reservation-days { grid-template-columns: minmax(0, 1fr); }

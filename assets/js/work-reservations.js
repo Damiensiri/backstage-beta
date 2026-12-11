@@ -46,7 +46,7 @@ window.mountWorkReservations=function(api){
     for(const button of [previous,current,next,save,publish,reminder])button.disabled=!record;
     save.disabled=!record||!dirty;
     current.disabled=!record||record.week===record.currentWeek;
-    publish.textContent=record?.publishedAt?"Valider les corrections":"Valider et afficher";
+    publish.setAttribute("aria-label",record?.publishedAt?"Valider les corrections":"Valider et afficher");
     hint.textContent=!record?"":dirty?"Modifications à enregistrer":record.pending?"Brouillon à valider":
       record.publishedAt?`Validée le ${dateTime.format(new Date(record.publishedAt))}`:"Semaine à préparer";
   }
@@ -73,7 +73,9 @@ window.mountWorkReservations=function(api){
         slot[key]=input.value;
         modify();
       });
-      label.append(input);
+      const control=element("span",null,"work-reservation-time");
+      control.append(input);
+      label.append(control);
       row.append(label);
     }
     const remove=element("button","×","secondary work-reservation-remove");
