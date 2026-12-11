@@ -99,3 +99,5 @@ body.menu-open{overflow:hidden}
   .backstage-home .home-summary{padding:11px}
   .backstage-home .module-card{min-height:76px;padding:9px 11px}
 }
+
+.home-update{display:inline-flex;align-items:center;min-height:44px;margin-top:3px;color:#b9daf7;font-size:.82rem;text-underline-offset:3px}

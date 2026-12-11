@@ -15,7 +15,8 @@
     ["Statistiques","statistics.html","📊"],
     ["Utilisateurs","users.html","👤"],
     ["Thèmes","themes.html","🎨"],
-    ["Paramètres","administration.html?section=settings","⚙️"]
+    ["Paramètres","administration.html?section=settings","⚙️"],
+    ["Mettre à jour Backstage","update.html","↻"]
   ];
   const button=document.createElement("button");
   button.className="backstage-menu-button";
