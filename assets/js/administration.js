@@ -1045,13 +1045,18 @@
         body:JSON.stringify(payload)
       });
       resetForm();
+      const pushError=typeof result.push?.error==="string"&&result.push.error.trim()
+        ?result.push.error.trim()
+        :"OneSignal n’a pas confirmé l’envoi";
       const pushMessages={
-        sent:"Alerte enregistrée et push envoyé.",
+        sent:result.push?.skippedSubscriptions>0
+          ?"Alerte enregistrée. Push accepté pour les abonnements valides."
+          :"Alerte enregistrée et push envoyé.",
         "already-sent":"Alerte enregistrée. Le push avait déjà été envoyé.",
         "not-requested":"Alerte enregistrée sans push.",
         "disabled-in-production":"Alerte enregistrée. Le push bêta n’est pas activé.",
         scheduled:"Alerte programmée. Elle restera invisible jusqu’à l’heure prévue.",
-        failed:`Alerte enregistrée, mais le push a échoué${result.push?.error?" : "+result.push.error:"."}`
+        failed:`Alerte enregistrée. Échec du push — ${pushError}`
       };
       const pushFailed=result.push?.status==="failed";
       setStatus(elements.formStatus,pushMessages[result.push?.status]||"Alerte enregistrée.",pushFailed?"error":"success");
