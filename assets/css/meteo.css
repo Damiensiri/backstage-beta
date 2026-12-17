@@ -90,7 +90,7 @@
 
 .rain-window { padding: 9px 10px; margin: 0 0 12px; border-left: 3px solid #8adcee; background: #0e2939; font-size: .94rem; font-weight: 650; }
 .rain-figure figcaption, .rain-probability-title { color: var(--secondary); margin: 0 0 6px; font-size: .82rem; }
-.rain-graph, .rain-probability { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; text-align: center; font-variant-numeric: tabular-nums; }
+.rain-graph, .rain-probability { display: grid; grid-template-columns: repeat(var(--bin-count, 6), minmax(0, 1fr)); gap: 4px; text-align: center; font-variant-numeric: tabular-nums; }
 .rain-bin { display: grid; gap: 4px; font-size: .84rem; }
 .rain-bin small { font-size: .68rem; color: var(--secondary); }
 .rain-bar-area { position: relative; height: clamp(4.5rem, 13vw, 6.7rem); border-bottom: 1px solid #7790a3; background: repeating-linear-gradient(to top, transparent 0 24%, #6f879c40 24% 25%); }
@@ -131,3 +131,5 @@
   .weather-shell { padding-inline: 24px; }
   .weather-pair { grid-template-columns: 1fr 1fr; }
 }
+.weather-shell [hidden] { display: none; }
+.weather-note a { color: var(--cyan); }

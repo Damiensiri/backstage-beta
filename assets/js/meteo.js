@@ -1,5 +1,6 @@
 import { SITE, SCENARIOS, MODELS, METRICS, buildDemo, compareModels } from "./meteo-fixture.mjs";
 
+const LIVE_URL = "https://backstage-ecurie-meteo-beta.damiensiri-pro.workers.dev/api/weather";
 const el = id => document.getElementById(id);
 const clock = new Intl.DateTimeFormat("fr-FR", {
   timeZone: SITE.timezone, hour: "2-digit", minute: "2-digit"
@@ -34,6 +35,8 @@ const slider = el("radar-slider");
 const scenarioSelect = el("weather-scenario");
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 let demo;
+let liveRequest = null;
+let activeMode = 0;
 let frame = 6;
 let playback = null;
 
@@ -160,6 +163,20 @@ function showVigilance() {
     : "Bulletin indisponible dans ce scénario. Vérifiez la source officielle.";
 }
 
+function drawRainBars(bins) {
+  el("rain-graph").style.setProperty("--bin-count", bins.length);
+  const finite = bins.map(bin => bin.mm).filter(Number.isFinite);
+  const scale = Math.max(2, ...finite);
+  el("rain-graph").innerHTML = bins.map(bin => {
+    const ratio = Number.isFinite(bin.mm) ? bin.mm / scale : 0;
+    return `<div class="rain-bin">
+      <div class="rain-bar-area"><div class="rain-bar" style="--rain-height:${ratio * 100}%"></div></div>
+      <span>${Number.isFinite(bin.mm) ? number(bin.mm) : "—"}</span>
+      <small>${clock.format(bin.start)}</small>
+    </div>`;
+  }).join("");
+}
+
 function showRain() {
   const { rain, radar } = demo;
   el("radar-source").textContent = `${radar.stale ? "Périmé · " : ""}Images fictives · ${stamp.format(radar.updatedAt)}`;
@@ -170,16 +187,8 @@ function showRain() {
   el("rain-window").textContent = rain.window
     ? `Averse probable entre ${clock.format(rain.window[0])} et ${clock.format(rain.window[1])} environ.`
     : "Flux périmé. Fenêtre d’averse actuelle indisponible.";
-  const finite = rain.bins.map(bin => bin.mm).filter(Number.isFinite);
-  const scale = Math.max(2, ...finite);
-  el("rain-graph").innerHTML = rain.bins.map(bin => {
-    const ratio = Number.isFinite(bin.mm) ? bin.mm / scale : 0;
-    return `<div class="rain-bin">
-      <div class="rain-bar-area"><div class="rain-bar" style="--rain-height:${ratio * 100}%"></div></div>
-      <span>${Number.isFinite(bin.mm) ? number(bin.mm) : "—"}</span>
-      <small>${clock.format(bin.start)}</small>
-    </div>`;
-  }).join("");
+  drawRainBars(rain.bins);
+  el("rain-chart-label").textContent = "Quantité prévue · mm par demi-heure";
   el("rain-probability").innerHTML = `<p class="rain-probability-title">Probabilité de pluie par créneau</p>
     <div class="rain-probability" aria-hidden="true">${rain.bins.map(bin =>
       `<span>${amount(bin.probability, "%")}</span>`).join("")}</div>`;
@@ -189,10 +198,12 @@ function showRain() {
       `<tr><th scope="row">${timeRange(bin.start, bin.end)}</th><td>${amount(bin.mm, "mm")}</td><td>${amount(bin.probability, "%")}</td></tr>`).join("")}</tbody>`;
 }
 
-function showForecast() {
-  const baseDate = new Date(civilDate.format(new Date(demo.reference)) + "T12:00:00Z");
+function showForecast(forecast = null) {
+  const baseDate = new Date((forecast?.date || civilDate.format(demo.reference)) + "T12:00:00Z");
   const headings = ["Aujourd’hui", "Demain", "J+2", "J+3"];
-  const days = demo.days.map((models, index) => {
+  const dayModels = forecast ? forecast.days.map(day => [day]) : demo.days;
+  const stale = forecast ? forecast.stale : demo.rain.stale;
+  const days = dayModels.map((models, index) => {
     const date = new Date(baseDate);
     date.setUTCDate(baseDate.getUTCDate() + index);
     const comparison = compareModels(models);
@@ -202,26 +213,31 @@ function showForecast() {
       heading: headings[index],
       date: dayLabel.format(date),
       comparison,
-      confidence: demo.rain.stale ? "Non évaluée" : comparison.confidence,
-      detail: demo.rain.stale ? "Prévisions périmées."
+      confidence: stale ? "Non évaluée" : comparison.confidence,
+      detail: stale ? "Prévisions périmées."
+        : forecast?.todayPartial && index === 0 ? "Reste de la journée · modèle unique."
         : details.length ? `Écart entre modèles · ${details.join(" · ")}`
           : comparison.confidence === "Non évaluée" ? "Un seul modèle disponible." : "Modèles proches."
     };
   });
 
-  el("forecast-source").textContent = `${demo.rain.stale ? "Périmé · " : ""}Comparaison fictive · ${MODELS.map(item => item.name).join(" / ")} · ${stamp.format(demo.updatedAt)}`;
+  el("forecast-source").textContent = forecast
+    ? `${stale ? "Périmé · " : ""}MET Norway · ECMWF · émis le ${stamp.format(forecast.issuedAt)}`
+    : `${stale ? "Périmé · " : ""}Comparaison fictive · ${MODELS.map(item => item.name).join(" / ")} · ${stamp.format(demo.updatedAt)}`;
+  el("forecast-source").classList.toggle("weather-stale", stale);
+  const label = (key, metric) => forecast && key === "rain" ? "Précipitations" : metric.label;
   const value = (day, key) => range(day.comparison.ranges[key], METRICS[key].unit);
   el("forecast-table").innerHTML = `<table class="weather-table">
     <thead><tr><th scope="col">Indicateur</th>${days.map(day =>
       `<th scope="col">${day.heading}<small>${day.date}</small></th>`).join("")}</tr></thead>
     <tbody>${Object.entries(METRICS).map(([key, metric]) =>
-      `<tr><th scope="row">${metric.label}</th>${days.map(day => `<td>${value(day, key)}</td>`).join("")}</tr>`).join("")}
+      `<tr><th scope="row">${label(key, metric)}</th>${days.map(day => `<td>${value(day, key)}</td>`).join("")}</tr>`).join("")}
       <tr class="forecast-confidence"><th scope="row">Confiance</th>${days.map(day =>
         `<td><strong>${day.confidence}</strong><small>${day.detail}</small></td>`).join("")}</tr></tbody></table>`;
   el("forecast-cards").innerHTML = days.map((day, index) => `<details class="forecast-card"${index ? "" : " open"}>
     <summary><strong>${day.heading}</strong><span>${day.date}</span></summary>
     <dl>${Object.entries(METRICS).map(([key, metric]) =>
-      `<div><dt>${metric.label}</dt><dd>${value(day, key)}</dd></div>`).join("")}</dl>
+      `<div><dt>${label(key, metric)}</dt><dd>${value(day, key)}</dd></div>`).join("")}</dl>
     <p class="forecast-mobile-confidence"><strong>Confiance ${day.confidence.toLowerCase()}</strong><br>${day.detail}</p></details>`).join("");
 }
 
@@ -233,8 +249,128 @@ function showRisks() {
   </li>`).join("");
 }
 
-function changeScenario() {
+function showLiveLocal(forecast) {
+  const local = forecast?.local || {};
+  const items = [
+    ["Température", amount(local.temperature, "°C"), `Ressenti ${amount(local.feels, "°C").toLowerCase()} · estimé`],
+    ["Pluie déjà tombée", "Indisponible", "Relevé ou estimation radar indisponible"],
+    [Number.isFinite(local.remainingRain) ? "Cumul restant aujourd’hui" : "Cumul du jour",
+      amount(local.dailyRain ?? local.remainingRain, "mm"), "Précipitations prévues · équiv. eau"],
+    ["Vent moyen", amount(local.wind, "km/h"), local.direction ? `${local.direction} · estimé à 10 m` : "Direction indisponible"],
+    ["Rafale maximale", amount(local.maxGust, "km/h"), "Prévue aujourd’hui"]
+  ];
+  el("local-source").textContent = forecast
+    ? `${forecast.stale ? "Périmé · " : ""}MET Norway · ECMWF · émis le ${stamp.format(forecast.issuedAt)}`
+    : "Prévision indisponible";
+  el("local-source").classList.toggle("weather-stale", Boolean(forecast?.stale));
+  el("local-metrics").innerHTML = items.map(([name, value, note]) =>
+    `<div><dt>${name}</dt><dd>${value}<small>${note}</small></dd></div>`).join("");
+}
+
+function showLiveRain(forecast) {
+  const bins = forecast?.stale ? [] : forecast?.bins || [];
+  const available = bins.some(bin => Number.isFinite(bin.mm));
+  el("rain-title").textContent = "Précipitations · prochaines heures";
+  el("radar-source").textContent = "Flux radar à raccorder";
+  el("rain-source").textContent = available ? "MET Norway · pas horaire" : "Données horaires indisponibles";
+  el("rain-window").textContent = available
+    ? "Prévision par heure complète. Fenêtre d’averse et probabilités PIAF indisponibles."
+    : "Fenêtre d’averse, quantité et probabilité indisponibles.";
+  el("rain-figure").hidden = !available;
+  if (available) drawRainBars(bins);
+  el("rain-chart-label").textContent = "Cumul prévu · mm par heure complète";
+  el("rain-probability").innerHTML = "";
+  el("rain-details").hidden = !available;
+  el("rain-details").open = false;
+  el("rain-data").innerHTML = available
+    ? `<caption>Quantité prévue · équivalent eau</caption>
+      <thead><tr><th scope="col">Créneau</th><th scope="col">Cumul</th><th scope="col">Probabilité</th></tr></thead>
+      <tbody>${bins.map(bin =>
+        `<tr><th scope="row">${timeRange(bin.start, bin.end)}</th><td>${amount(bin.mm, "mm")}</td><td>${amount(bin.probability, "%")}</td></tr>`).join("")}</tbody>`
+    : "";
+}
+
+function showLiveRisks(forecast) {
+  const today = forecast?.stale ? null : forecast?.days[0];
+  const rules = [
+    ["Froid, gel et verglas", today?.min, 2, "°C", value => value <= 2],
+    ["Grand froid", today?.min, -8, "°C", value => value <= -8],
+    ["Chaleur", today?.max, 28, "°C", value => value >= 28],
+    ["Vent fort", today?.gust, 55, "km/h", value => value >= 55],
+    ["Orages", null], ["Pluie intense", null]
+  ];
+  el("risk-source").textContent = "Repères locaux · valeurs modélisées";
+  el("local-risks").innerHTML = rules.map(([label, value, threshold, unit, crosses]) => {
+    const known = Number.isFinite(value);
+    const signal = known && crosses(value);
+    const detail = known ? `${amount(value, unit)} · seuil local ${amount(threshold, unit)}` : "";
+    return `<li><h3>${label}</h3><p class="${signal ? "weather-stale" : ""}">${known
+      ? signal ? "À surveiller" : "Seuil local non atteint"
+      : "Non évalué"}</p><small>${detail}</small></li>`;
+  }).join("");
+}
+
+function showLive(data, pending = false) {
+  const forecast = data?.forecast;
+  const official = data?.vigilance;
+  showLiveLocal(forecast);
+  showLiveRain(forecast);
+  showLiveRisks(forecast);
+  const errors = pending ? "Chargement des sources" : "Prévisions indisponibles";
+  if (forecast) showForecast(forecast);
+  else {
+    el("forecast-table").innerHTML = "";
+    el("forecast-cards").innerHTML = "";
+    el("forecast-source").textContent = errors;
+  }
+  const state = el("vigilance-state");
+  state.classList.toggle("weather-stale", Boolean(official?.stale));
+  state.textContent = official ? `${official.stale ? "Archive à vérifier · " : "Carte officielle archivée · "}Vigilance ${official.level.toLowerCase()}${official.hazards.length ? " · " + official.hazards.join(", ") : ""} · émise le ${stamp.format(official.issuedAt)}`
+    : pending ? "Chargement de la carte Aube…" : "Carte officielle indisponible. Consultez le bulletin Météo-France.";
+}
+
+function resetMode(live) {
+  motionSettings();
+  el("radar-figure").hidden = live;
+  el("radar-controls").hidden = live;
+  el("radar-unavailable").hidden = !live;
+  el("live-credits").hidden = !live;
+  el("rain-figure").hidden = live;
+  el("rain-details").hidden = false;
+  el("rain-details").open = false;
+  el("radar-source").classList.remove("weather-stale");
+  el("rain-source").classList.remove("weather-stale");
+  el("forecast-source").classList.remove("weather-stale");
+  el("weather-mode").innerHTML = live
+    ? "<strong>Sources réelles · bêta</strong><br>Prévisions MET Norway et vigilance officielle Aube."
+    : "<strong>Démonstration bêta</strong><br>Toutes les données météo affichées sont fictives.";
+}
+
+async function changeScenario() {
+  const version = ++activeMode;
+  liveRequest?.abort();
   const scenario = scenarioSelect.value;
+  const live = scenario === "live";
+  resetMode(live);
+  if (live) {
+    showLive(null, true);
+    const request = new AbortController();
+    liveRequest = request;
+    const timeout = setTimeout(() => request.abort(), 15000);
+    try {
+      const response = await fetch(LIVE_URL, { signal: request.signal });
+      if (!response.ok) throw new Error("Sources indisponibles");
+      const data = await response.json();
+      if (version === activeMode) showLive(data);
+    } catch {
+      if (version === activeMode) showLive(null);
+    } finally {
+      clearTimeout(timeout);
+    }
+    return;
+  }
+  el("rain-title").textContent = "Pluie imminente · 3 h";
+  el("risk-source").textContent = "Repères simulés pour aujourd’hui";
   demo = buildDemo(scenario);
   motionSettings();
   frame = 6;
@@ -250,4 +386,7 @@ function changeScenario() {
 const requested = new URLSearchParams(location.search).get("scenario");
 if (Object.hasOwn(SCENARIOS, requested)) scenarioSelect.value = requested;
 scenarioSelect.addEventListener("change", changeScenario);
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden && scenarioSelect.value === "live") changeScenario();
+});
 changeScenario();
