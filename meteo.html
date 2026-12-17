@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#090f18">
+  <title>Météo des écuries — Backstage bêta</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="assets/css/backstage-shell.css?v=20261217-meteo-beta1">
+  <link rel="stylesheet" href="assets/css/meteo.css?v=20261217-meteo-beta1">
+</head>
+<body class="weather-page">
+  <main class="weather-shell">
+    <header class="weather-header">
+      <a class="weather-back" href="./">‹ Backstage</a>
+      <h1>Météo des écuries</h1>
+      <p>Brienne-le-Château · Aube</p>
+    </header>
+
+    <div class="weather-demo">
+      <p><strong>Démonstration bêta</strong><br>Toutes les données météo affichées sont fictives.</p>
+      <label for="weather-scenario">Scénario de test</label>
+      <select id="weather-scenario">
+        <option value="averse">Averse annoncée</option>
+        <option value="desaccord">Modèles en désaccord</option>
+        <option value="perime">Flux périmés</option>
+        <option value="indisponible">Vigilance indisponible</option>
+      </select>
+    </div>
+
+    <section class="weather-panel" aria-labelledby="local-title">
+      <div class="weather-heading">
+        <h2 id="local-title">Résumé local</h2>
+        <p id="local-source"></p>
+      </div>
+      <dl class="weather-metrics" id="local-metrics"></dl>
+    </section>
+
+    <section class="weather-panel weather-vigilance" aria-labelledby="vigilance-title">
+      <div>
+        <h2 id="vigilance-title">Vigilance officielle · Aube (10)</h2>
+        <p id="vigilance-state"></p>
+      </div>
+      <a href="https://vigilance.meteofrance.fr/fr/aube">Voir le bulletin Météo-France <span aria-hidden="true">↗</span></a>
+    </section>
+
+    <div class="weather-pair">
+      <section class="weather-panel" aria-labelledby="radar-title">
+        <div class="weather-heading">
+          <h2 id="radar-title">Radar observé</h2>
+          <p id="radar-source"></p>
+        </div>
+        <figure class="radar-figure">
+          <div class="radar-map">
+            <canvas id="radar-canvas" width="650" height="340" role="img" aria-label="Échos de pluie fictifs sur un fond schématique centré sur les écuries"></canvas>
+            <span class="radar-north" aria-hidden="true">↑ N</span>
+            <span class="radar-pin" aria-hidden="true"></span>
+            <span class="radar-pin-label">Écuries</span>
+          </div>
+          <figcaption class="radar-legend"><span>Faible</span><span class="radar-ramp" aria-hidden="true"></span><span>Forte</span></figcaption>
+        </figure>
+        <div class="radar-controls">
+          <button type="button" id="radar-play" aria-controls="radar-frame radar-canvas">Lire</button>
+          <label for="radar-slider" class="weather-visually-hidden">Image du radar</label>
+          <input type="range" id="radar-slider" min="0" max="6" step="1" value="6">
+          <output id="radar-frame" for="radar-slider"></output>
+        </div>
+      </section>
+
+      <section class="weather-panel" aria-labelledby="rain-title">
+        <div class="weather-heading">
+          <h2 id="rain-title">Pluie imminente · 3 h</h2>
+          <p id="rain-source"></p>
+        </div>
+        <p class="rain-window" id="rain-window"></p>
+        <figure class="rain-figure">
+          <figcaption>Quantité prévue · mm par demi-heure</figcaption>
+          <div class="rain-graph" id="rain-graph" aria-hidden="true"></div>
+        </figure>
+        <div id="rain-probability"></div>
+        <details class="weather-details">
+          <summary>Détail des créneaux</summary>
+          <table class="rain-data" id="rain-data"></table>
+        </details>
+      </section>
+    </div>
+
+    <section class="weather-panel" aria-labelledby="forecast-title">
+      <div class="weather-heading">
+        <h2 id="forecast-title">Prévisions sur 4 jours</h2>
+        <p id="forecast-source"></p>
+      </div>
+      <div id="forecast-table" class="forecast-wide"></div>
+      <div id="forecast-cards" class="forecast-compact"></div>
+      <details class="weather-details">
+        <summary>Comment lire la confiance</summary>
+        <p>La confiance exprime l’accord entre les modèles. Elle baisse lorsque les écarts augmentent et reste non évaluée avec moins de deux modèles pour une des mesures comparées.</p>
+      </details>
+    </section>
+
+    <section class="weather-panel" aria-labelledby="risks-title">
+      <div class="weather-heading">
+        <h2 id="risks-title">Risques locaux</h2>
+        <p>Repères simulés pour aujourd’hui</p>
+      </div>
+      <ul class="weather-risks" id="local-risks"></ul>
+      <p class="weather-note">Ces indicateurs aident à organiser les sorties et les reprises. L’état des sols se vérifie sur place.</p>
+    </section>
+    <footer class="weather-note">Repère géographique au 23 ter rue Dominique Larrey, géocodé par l’IGN. Le fond du radar est schématique.</footer>
+    <p id="weather-announcement" class="weather-visually-hidden" role="status"></p>
+  </main>
+
+  <script src="assets/js/backstage-shell.js?v=20261217-meteo-beta1"></script>
+  <script type="module" src="assets/js/meteo.js?v=20261217-meteo-beta1"></script>
+</body>
+</html>

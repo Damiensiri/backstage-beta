@@ -3,6 +3,7 @@
     ["Accueil","index.html","⌂"],
     ["Espaces","administration.html?section=spaces&v=20261211-reservations-mobile-beta5","🏇"],
     ["Planning","planning.html","🐴"],
+    ["Météo des écuries","meteo.html","🌦️"],
     ["Chevaux","horses.html","🐎"],
     ["Paddocks","paddocks.html","🗓️"],
     ["Liberté","liberte.html","🌿"],
@@ -23,11 +24,14 @@
   button.type="button";
   button.setAttribute("aria-label","Ouvrir le menu");
   button.setAttribute("aria-expanded","false");
+  button.setAttribute("aria-controls","backstage-menu");
   button.textContent="☰";
   const overlay=document.createElement("div");
   overlay.className="backstage-menu-overlay";
   const panel=document.createElement("aside");
   panel.className="backstage-menu";
+  panel.id="backstage-menu";
+  panel.inert=true;
   panel.setAttribute("aria-label","Navigation du Backstage");
   const title=document.createElement("p");
   title.className="backstage-menu-title";
@@ -45,21 +49,29 @@
     const isCurrent=linkPath===current&&(
       linkPath!=="administration.html"||linkSection===currentSection
     );
-    if(isCurrent)link.classList.add("is-current");
+    if(isCurrent){
+      link.classList.add("is-current");
+      link.setAttribute("aria-current","page");
+    }
     nav.append(link);
   });
   panel.append(title,nav);
   document.body.append(button,overlay,panel);
   function toggle(force){
     const open=typeof force==="boolean"?force:!panel.classList.contains("is-open");
+    panel.inert=!open;
     panel.classList.toggle("is-open",open);
     overlay.classList.toggle("is-open",open);
     document.body.classList.toggle("menu-open",open);
     button.textContent=open?"×":"☰";
     button.setAttribute("aria-expanded",String(open));
     button.setAttribute("aria-label",open?"Fermer le menu":"Ouvrir le menu");
+    if(open)(nav.querySelector(".is-current")||nav.firstElementChild)?.focus();
+    else button.focus();
   }
   button.addEventListener("click",()=>toggle());
   overlay.addEventListener("click",()=>toggle(false));
-  document.addEventListener("keydown",event=>{if(event.key==="Escape")toggle(false);});
+  document.addEventListener("keydown",event=>{
+    if(event.key==="Escape"&&!panel.inert)toggle(false);
+  });
 })();
