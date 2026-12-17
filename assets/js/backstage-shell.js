@@ -3,7 +3,6 @@
     ["Accueil","index.html","⌂"],
     ["Espaces","administration.html?section=spaces&v=20261211-reservations-mobile-beta5","🏇"],
     ["Planning","planning.html","🐴"],
-    ["Météo des écuries","meteo.html","🌦️"],
     ["Chevaux","horses.html","🐎"],
     ["Paddocks","paddocks.html","🗓️"],
     ["Liberté","liberte.html","🌿"],
