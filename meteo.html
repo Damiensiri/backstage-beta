@@ -35,6 +35,7 @@
         <p id="local-source"></p>
       </div>
       <dl class="weather-metrics" id="local-metrics"></dl>
+      <p class="weather-note" id="local-observation" hidden></p>
     </section>
 
     <section class="weather-panel weather-vigilance" aria-labelledby="vigilance-title">
@@ -114,12 +115,12 @@
       Repère au 23 ter rue Dominique Larrey, géocodé par l’IGN.
       <span id="live-credits" hidden>Prévisions <a href="https://api.met.no/">MET Norway</a>
       (ECMWF, <a href="https://creativecommons.org/licenses/by/4.0/deed.fr">CC BY 4.0</a>).
-      Cumuls estimés au prorata des pas horaires et vent agrégé par Backstage. Vigilance issue des <a href="https://www.data.gouv.fr/datasets/vigilance-meteorologique">archives publiques Météo-France</a>.</span>
+      Cumuls prévus au prorata des pas horaires et vent agrégé par Backstage. Relevés <a href="https://aviationweather.gov/data/api/">METAR / Aviation Weather Center</a>. Vigilance issue des <a href="https://www.data.gouv.fr/datasets/vigilance-meteorologique">archives publiques Météo-France</a>.</span>
     </footer>
     <p id="weather-announcement" class="weather-visually-hidden" role="status"></p>
   </main>
 
   <script src="assets/js/backstage-shell.js?v=20261217-meteo-beta1"></script>
-  <script type="module" src="assets/js/meteo.js?v=20261217-meteo-opera-beta1"></script>
+  <script type="module" src="assets/js/meteo.js?v=20261217-meteo-observations-beta1"></script>
 </body>
 </html>

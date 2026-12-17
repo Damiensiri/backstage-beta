@@ -38,6 +38,7 @@ let demo;
 let liveRequest = null;
 let activeMode = 0;
 let observedRadar = null;
+let accumulation = null;
 let frame = 6;
 let playback = null;
 
@@ -320,7 +321,7 @@ function showLiveLocal(forecast) {
   const local = forecast?.local || {};
   const items = [
     ["Température", amount(local.temperature, "°C"), `Ressenti ${amount(local.feels, "°C").toLowerCase()} · estimé`],
-    ["Pluie déjà tombée", "Indisponible", "Relevé ou estimation radar indisponible"],
+    ["Pluie déjà tombée", "Indisponible", "Cumul radar indisponible", "observed-rain"],
     [Number.isFinite(local.remainingRain) ? "Cumul restant aujourd’hui" : "Cumul du jour",
       amount(local.dailyRain ?? local.remainingRain, "mm"), "Précipitations prévues · équiv. eau"],
     ["Vent moyen", amount(local.wind, "km/h"), local.direction ? `${local.direction} · estimé à 10 m` : "Direction indisponible"],
@@ -330,8 +331,47 @@ function showLiveLocal(forecast) {
     ? `${forecast.stale ? "Périmé · " : ""}MET Norway · ECMWF · émis le ${stamp.format(forecast.issuedAt)}`
     : "Prévision indisponible";
   el("local-source").classList.toggle("weather-stale", Boolean(forecast?.stale));
-  el("local-metrics").innerHTML = items.map(([name, value, note]) =>
-    `<div><dt>${name}</dt><dd>${value}<small>${note}</small></dd></div>`).join("");
+  el("local-metrics").innerHTML = items.map(([name, value, note, id]) =>
+    `<div><dt>${name}</dt><dd${id ? ` id="${id}"` : ""}>${value}<small>${note}</small></dd></div>`).join("");
+  showAccumulation(accumulation);
+}
+
+function showAccumulation(data) {
+  accumulation = data;
+  const target = el("observed-rain");
+  if (!target || !data?.through) return;
+  const note = document.createElement("small");
+  const prefix = data.stale ? "Périmé · " : "";
+  let value = "Cumul incomplet";
+  if (Number.isFinite(data.amount)) {
+    value = data.belowDetection ? "Sous le seuil radar" : data.amount > 0 && data.amount < 0.1
+      ? "< 0,1 mm" : amount(data.amount, "mm");
+    note.textContent = `${prefix}Estimé par OPERA depuis minuit jusqu’à ${clock.format(data.through)}`;
+  } else {
+    note.textContent = `${prefix}Images OPERA manquantes depuis minuit · dernière heure reçue à ${clock.format(data.through)}`;
+  }
+  target.replaceChildren(document.createTextNode(value), note);
+  target.classList.toggle("weather-stale", Boolean(data.stale));
+}
+
+function showObservation(observation, pending) {
+  const target = el("local-observation");
+  target.hidden = false;
+  target.classList.toggle("weather-stale", Boolean(observation?.stale));
+  if (!observation) {
+    target.textContent = pending ? "Chargement du relevé de station…" : "Relevé METAR de Troyes–Barberey indisponible.";
+    return;
+  }
+  const metrics = [
+    Number.isFinite(observation.temperature) && amount(observation.temperature, "°C"),
+    Number.isFinite(observation.wind) && `Vent ${amount(observation.wind, "km/h")}${observation.direction ? ` ${observation.direction}` : ""}`,
+    Number.isFinite(observation.gust) && `Rafale ${amount(observation.gust, "km/h")}`
+  ].filter(Boolean);
+  target.textContent = [
+    observation.stale ? "Relevé périmé" : "Observé",
+    `METAR ${observation.station} · à ${Math.round(observation.distance)} km · relevé à ${clock.format(observation.time)}`,
+    ...metrics
+  ].join(" · ");
 }
 
 function showLiveRain(forecast) {
@@ -380,6 +420,7 @@ function showLive(data, pending = false) {
   const forecast = data?.forecast;
   const official = data?.vigilance;
   showLiveLocal(forecast);
+  showObservation(data?.observation, pending);
   showLiveRain(forecast);
   showLiveRisks(forecast);
   const errors = pending ? "Chargement des sources" : "Prévisions indisponibles";
@@ -404,6 +445,8 @@ function resetMode(live) {
   el("radar-point").hidden = true;
   el("radar-credit").hidden = true;
   observedRadar = null;
+  accumulation = null;
+  el("local-observation").hidden = !live;
   slider.max = 6;
   slider.disabled = false;
   play.disabled = false;
@@ -444,7 +487,7 @@ async function changeScenario() {
           if (version === activeMode) render(null);
         }
       };
-      await Promise.all([load("weather", showLive), load("radar", showObservedRadar)]);
+      await Promise.all([load("weather", showLive), load("radar", showObservedRadar), load("accumulation", showAccumulation)]);
     } finally {
       clearTimeout(timeout);
     }

@@ -1,5 +1,6 @@
 import { fromUrl } from "geotiff";
 import proj4 from "proj4";
+import { localMidnight } from "./feeds.mjs";
 
 const FEEDS = [
   "https://s3.r1.cloud.eumetsat.int/openradar-24h/",
@@ -9,6 +10,8 @@ const SITE = [4.5205, 48.395479];
 const WIDTH = 65;
 const HEIGHT = 35;
 const MINUTE = 60000;
+const HOUR = 60 * MINUTE;
+const parisDate = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris", year: "numeric", month: "2-digit", day: "2-digit" });
 const NO_DATA = 255;
 const BELOW_DETECTION = 254;
 const PATTERN = /<Key>((\d{4})\/(\d{2})\/(\d{2})\/OPERA\/COMP\/OPERA@\d{8}T(\d{2})(\d{2})@0@RATE\.tiff)<\/Key>/g;
@@ -109,4 +112,86 @@ export async function updateRadar(now, previous = []) {
   const result = frames.filter(Boolean).reverse();
   if (!result.length) throw new Error("Images OPERA indisponibles");
   return result;
+}
+
+function hourStamp(time) {
+  return new Date(time).toISOString().replace(/[-:]/g, "");
+}
+
+export async function readAccumulation(image, end) {
+  const { row, column } = coordinates(image);
+  if (row < 0 || column < 0 || row >= image.getHeight() || column >= image.getWidth()) return null;
+  const meta = await image.getGDALMetadata();
+  const band = await image.getGDALMetadata(0);
+  const start = hourStamp(end - HOUR).slice(0, 15);
+  const finish = hourStamp(end).slice(0, 15);
+  if (band?.DESCRIPTION !== "ACRR" || !band.undetect ||
+      `${meta?.startdate}T${meta?.starttime}` !== start ||
+      `${meta?.enddate}T${meta?.endtime}` !== finish) {
+    throw new Error("Fenêtre de cumul OPERA inattendue");
+  }
+  const [values, quality] = await image.readRasters({ window: [column, row, column + 1, row + 1], samples: [0, 1] });
+  const value = values[0];
+  const detection = classifyRain(value, quality[0], image.getGDALNoData(), Number(band.undetect));
+  if (detection === NO_DATA) return null;
+  return { end, amount: detection === BELOW_DETECTION ? 0 : value, belowDetection: detection === BELOW_DETECTION };
+}
+
+async function downloadAccumulation(end) {
+  const stamp = hourStamp(end).slice(0, 13);
+  const date = new Date(end).toISOString().slice(0, 10).replaceAll("-", "/");
+  const path = `${date}/OPERA/COMP/OPERA@${stamp}@0@ACRR.tiff`;
+  for (const feed of FEEDS) {
+    try {
+      const file = await fromUrl(new URL(path, feed).href, { blockSize: 65536, maxRanges: 0 }, AbortSignal.timeout(5500));
+      const sample = await readAccumulation(await file.getImage(), end);
+      if (sample) return sample;
+    } catch (error) {
+      console.warn("Cumul horaire OPERA", error.message);
+    }
+  }
+  return null;
+}
+
+function accumulationHours(now) {
+  const midnight = localMidnight(parisDate.format(now));
+  const latest = Math.floor((now - 15 * MINUTE) / HOUR) * HOUR;
+  const hours = [];
+  for (let hour = midnight + HOUR; hour <= latest; hour += HOUR) hours.push(hour);
+  return { midnight, hours };
+}
+
+export function summarizeAccumulation(now, samples) {
+  const { midnight, hours } = accumulationHours(now);
+  const observed = new Map(samples.map(sample => [sample.end, sample]));
+  const last = hours.findLast(hour => observed.has(hour));
+  const covered = hours.filter(hour => hour <= last);
+  const missing = covered.filter(hour => !observed.has(hour));
+  const complete = covered.length > 0 && !missing.length;
+  const amount = complete ? covered.reduce((total, hour) => total + observed.get(hour).amount, 0) : null;
+  return {
+    midnight,
+    through: last ?? null,
+    pendingHours: hours.filter(hour => !observed.has(hour)).length,
+    missingHours: missing.length,
+    amount,
+    belowDetection: complete && covered.every(hour => observed.get(hour).belowDetection),
+    lastHour: observed.get(last) || null,
+    stale: Boolean(last && now - last > 100 * MINUTE)
+  };
+}
+
+export async function updateAccumulation(now, previous = []) {
+  const { hours } = accumulationHours(now);
+  const expected = new Set(hours);
+  const byTime = new Map(previous.filter(sample => expected.has(sample.end)).map(sample => [sample.end, sample]));
+  const pending = hours.filter(hour => !byTime.has(hour));
+  // Limit cold starts to the first hours and the latest hour, then fill the remainder on the next refresh.
+  const next = new Set([...pending.slice(0, 8), ...pending.slice(-1)]);
+  const batch = [...next];
+  for (let index = 0; index < batch.length; index += 3) {
+    const fetched = await Promise.all(batch.slice(index, index + 3).map(downloadAccumulation));
+    for (const sample of fetched) if (sample) byTime.set(sample.end, sample);
+  }
+  return [...byTime.values()];
 }

@@ -12,7 +12,7 @@ const utcDate = time => new Date(time).toISOString().slice(0, 10);
 const nextDay = date => utcDate(Date.parse(date + "T12:00:00Z") + 24 * HOUR);
 const finiteOrNull = value => Number.isFinite(value) ? value : null;
 
-function localMidnight(date) {
+export function localMidnight(date) {
   const utcMidnight = Date.parse(date + "T00:00:00Z");
   const parts = new Intl.DateTimeFormat("en", {
     timeZone: "Europe/Paris", timeZoneName: "longOffset"
