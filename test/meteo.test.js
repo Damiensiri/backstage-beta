@@ -61,3 +61,12 @@ test("la carte ne déduit pas le vert national ou un département manquant", asy
   assert.deepEqual(parseVigilance(raw, now).hazards, ["Orages"]);
   assert.equal(parseVigilance(raw, Date.parse(period.end_validity_time)), null);
 });
+
+test("le radar distingue données absentes, seuil de détection et pluie mesurée", async () => {
+  const { classifyRain } = await import("../meteo-backend/radar.mjs");
+  const noData = -9999000;
+  assert.equal(classifyRain(noData, 0.8, noData, NaN), 255);
+  assert.equal(classifyRain(0.7, 0, noData, NaN), 255);
+  assert.equal(classifyRain(NaN, 0.8, noData, NaN), 254);
+  assert.equal(classifyRain(0.3, 0.8, noData, NaN), 3);
+});

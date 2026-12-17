@@ -1,6 +1,6 @@
 import { SITE, SCENARIOS, MODELS, METRICS, buildDemo, compareModels } from "./meteo-fixture.mjs";
 
-const LIVE_URL = "https://backstage-ecurie-meteo-beta.damiensiri-pro.workers.dev/api/weather";
+const LIVE_URL = "https://backstage-ecurie-meteo-beta.damiensiri-pro.workers.dev/api/";
 const el = id => document.getElementById(id);
 const clock = new Intl.DateTimeFormat("fr-FR", {
   timeZone: SITE.timezone, hour: "2-digit", minute: "2-digit"
@@ -37,6 +37,7 @@ const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 let demo;
 let liveRequest = null;
 let activeMode = 0;
+let observedRadar = null;
 let frame = 6;
 let playback = null;
 
@@ -47,6 +48,65 @@ const radarColors = [
 
 function gaussian(x, y, cx, cy, dx, dy) {
   return Math.exp(-((x - cx) ** 2 / dx + (y - cy) ** 2 / dy));
+}
+
+const rainScale = [
+  { upper: 0.5, label: "moins de 0,5 mm/h", color: [72, 131, 224] },
+  { upper: 2, label: "0,5 à moins de 2 mm/h", color: [68, 194, 237] },
+  { upper: 5, label: "2 à moins de 5 mm/h", color: [57, 204, 157] },
+  { upper: 10, label: "5 à moins de 10 mm/h", color: [178, 221, 88] },
+  { upper: Infinity, label: "10 mm/h et plus", color: [244, 213, 91] }
+];
+
+function drawObservedFrame() {
+  const item = observedRadar.frames[frame];
+  const codes = atob(item.cells);
+  field.width = item.width;
+  field.height = item.height;
+  const image = pixels.createImageData(item.width, item.height);
+  for (let index = 0; index < codes.length; index++) {
+    const value = codes.charCodeAt(index);
+    if (value === 254) continue;
+    if (value === 255) {
+      image.data.set([139, 151, 165, 165], index * 4);
+      continue;
+    }
+    const band = rainScale.find(band => value / 10 < band.upper);
+    image.data.set([...band.color, 218], index * 4);
+  }
+  pixels.putImageData(image, 0, 0);
+  radar.imageSmoothingEnabled = false;
+  radar.drawImage(field, 0, 0, canvas.width, canvas.height);
+  const time = clock.format(item.time);
+  slider.value = frame;
+  slider.setAttribute("aria-valuetext", `Image du radar observé à ${time}`);
+  el("radar-frame").textContent = time;
+  const rate = item.site === 255 ? "donnée indisponible"
+    : item.site === 254 ? "sous le seuil de détection"
+    : rainScale.find(band => item.site / 10 < band.upper).label;
+  el("radar-point").textContent = `Écho au point des écuries à ${time} · ${rate}`;
+}
+
+function showObservedRadar(data) {
+  const frames = Array.isArray(data?.frames) ? data.frames : [];
+  observedRadar = frames.length ? { ...data, frames } : null;
+  el("radar-unavailable").hidden = Boolean(observedRadar);
+  el("radar-unavailable").textContent = "Radar observé indisponible en direct.";
+  for (const id of ["radar-figure", "radar-controls", "radar-point", "radar-credit"]) {
+    el(id).hidden = !observedRadar;
+  }
+  el("radar-source").textContent = "Flux OPERA indisponible";
+  el("radar-source").classList.toggle("weather-stale", Boolean(observedRadar?.stale));
+  if (!observedRadar) return;
+  const latest = frames.at(-1);
+  el("radar-source").textContent = `${data.stale ? "Périmé · " : ""}OPERA · ${latest.pixelKm} km · ${stamp.format(latest.time)}`;
+  el("radar-legend").innerHTML = '<span>Intensité (mm/h)</span><span class="radar-ramp" aria-hidden="true"></span><span>0,1 à 10+</span><span class="radar-nodata">Gris : indisponible</span>';
+  canvas.setAttribute("aria-label", "Composite radar mesuré d’EUMETNET OPERA sur un fond schématique centré sur les écuries");
+  slider.max = frames.length - 1;
+  slider.disabled = frames.length < 2;
+  play.disabled = frames.length < 2;
+  frame = frames.length - 1;
+  drawRadar();
 }
 
 function drawRadar() {
@@ -67,6 +127,10 @@ function drawRadar() {
     radar.lineTo(width, y);
     radar.stroke();
   }
+  if (observedRadar) {
+    drawObservedFrame();
+    return;
+  }
   radar.strokeStyle = "#375e71";
   radar.lineWidth = 4;
   radar.beginPath();
@@ -75,6 +139,8 @@ function drawRadar() {
   radar.bezierCurveTo(338, 90, 430, 250, 650, 114);
   radar.stroke();
 
+  field.width = 130;
+  field.height = 68;
   const image = pixels.createImageData(field.width, field.height);
   const shift = frame * 0.045;
   for (let y = 0; y < field.height; y++) {
@@ -111,8 +177,9 @@ play.addEventListener("click", () => {
     stopRadar();
     return;
   }
+  const length = observedRadar?.frames.length || 7;
   if (reducedMotion.matches) {
-    frame = (frame + 1) % 7;
+    frame = (frame + 1) % length;
     drawRadar();
     return;
   }
@@ -120,7 +187,7 @@ play.addEventListener("click", () => {
   drawRadar();
   play.textContent = "Pause";
   playback = setInterval(() => {
-    frame = (frame + 1) % 7;
+    frame = (frame + 1) % length;
     drawRadar();
   }, 720);
 });
@@ -271,7 +338,6 @@ function showLiveRain(forecast) {
   const bins = forecast?.stale ? [] : forecast?.bins || [];
   const available = bins.some(bin => Number.isFinite(bin.mm));
   el("rain-title").textContent = "Précipitations · prochaines heures";
-  el("radar-source").textContent = "Flux radar à raccorder";
   el("rain-source").textContent = available ? "MET Norway · pas horaire" : "Données horaires indisponibles";
   el("rain-window").textContent = available
     ? "Prévision par heure complète. Fenêtre d’averse et probabilités PIAF indisponibles."
@@ -335,6 +401,14 @@ function resetMode(live) {
   el("radar-controls").hidden = live;
   el("radar-unavailable").hidden = !live;
   el("live-credits").hidden = !live;
+  el("radar-point").hidden = true;
+  el("radar-credit").hidden = true;
+  observedRadar = null;
+  slider.max = 6;
+  slider.disabled = false;
+  play.disabled = false;
+  el("radar-legend").innerHTML = '<span>Faible</span><span class="radar-ramp" aria-hidden="true"></span><span>Forte</span>';
+  canvas.setAttribute("aria-label", "Échos de pluie fictifs sur un fond schématique centré sur les écuries");
   el("rain-figure").hidden = live;
   el("rain-details").hidden = false;
   el("rain-details").open = false;
@@ -354,16 +428,23 @@ async function changeScenario() {
   resetMode(live);
   if (live) {
     showLive(null, true);
+    el("radar-source").textContent = "EUMETNET OPERA";
+    el("radar-unavailable").textContent = "Chargement des images radar…";
     const request = new AbortController();
     liveRequest = request;
     const timeout = setTimeout(() => request.abort(), 15000);
     try {
-      const response = await fetch(LIVE_URL, { signal: request.signal });
-      if (!response.ok) throw new Error("Sources indisponibles");
-      const data = await response.json();
-      if (version === activeMode) showLive(data);
-    } catch {
-      if (version === activeMode) showLive(null);
+      const load = async (endpoint, render) => {
+        try {
+          const response = await fetch(LIVE_URL + endpoint, { signal: request.signal });
+          if (!response.ok) throw new Error("Source indisponible");
+          const data = await response.json();
+          if (version === activeMode) render(data);
+        } catch {
+          if (version === activeMode) render(null);
+        }
+      };
+      await Promise.all([load("weather", showLive), load("radar", showObservedRadar)]);
     } finally {
       clearTimeout(timeout);
     }
@@ -389,4 +470,7 @@ scenarioSelect.addEventListener("change", changeScenario);
 document.addEventListener("visibilitychange", () => {
   if (!document.hidden && scenarioSelect.value === "live") changeScenario();
 });
+setInterval(() => {
+  if (!document.hidden && scenarioSelect.value === "live") changeScenario();
+}, 5 * 60 * 1000);
 changeScenario();

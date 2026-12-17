@@ -7,7 +7,7 @@
   <title>Météo des écuries — Backstage bêta</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="stylesheet" href="assets/css/backstage-shell.css?v=20261217-meteo-beta1">
-  <link rel="stylesheet" href="assets/css/meteo.css?v=20261217-meteo-live-beta2">
+  <link rel="stylesheet" href="assets/css/meteo.css?v=20261217-meteo-opera-beta1">
 </head>
 <body class="weather-page">
   <main class="weather-shell">
@@ -59,7 +59,7 @@
             <span class="radar-pin" aria-hidden="true"></span>
             <span class="radar-pin-label">Écuries</span>
           </div>
-          <figcaption class="radar-legend"><span>Faible</span><span class="radar-ramp" aria-hidden="true"></span><span>Forte</span></figcaption>
+          <figcaption id="radar-legend" class="radar-legend"><span>Faible</span><span class="radar-ramp" aria-hidden="true"></span><span>Forte</span></figcaption>
         </figure>
         <div id="radar-controls" class="radar-controls">
           <button type="button" id="radar-play" aria-controls="radar-frame radar-canvas">Lire</button>
@@ -67,6 +67,8 @@
           <input type="range" id="radar-slider" min="0" max="6" step="1" value="6">
           <output id="radar-frame" for="radar-slider"></output>
         </div>
+        <p id="radar-point" class="weather-note" hidden></p>
+        <p id="radar-credit" class="weather-note" hidden>Radar <a href="https://www.eumetnet.eu/data-access/">EUMETNET OPERA</a> · <a href="https://creativecommons.org/licenses/by/4.0/deed.fr">CC BY 4.0</a> · recadrage et couleurs Backstage.</p>
       </section>
 
       <section class="weather-panel" aria-labelledby="rain-title">
@@ -118,6 +120,6 @@
   </main>
 
   <script src="assets/js/backstage-shell.js?v=20261217-meteo-beta1"></script>
-  <script type="module" src="assets/js/meteo.js?v=20261217-meteo-live-beta2"></script>
+  <script type="module" src="assets/js/meteo.js?v=20261217-meteo-opera-beta1"></script>
 </body>
 </html>

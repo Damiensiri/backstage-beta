@@ -1,6 +1,8 @@
 import { DurableObject } from "cloudflare:workers";
 import { fetchForecast, fetchVigilance, parseForecast, parseVigilance } from "./feeds.mjs";
 
+import { updateRadar } from "./radar.mjs";
+
 const HOUR = 60 * 60 * 1000;
 
 export class WeatherCache extends DurableObject {
@@ -28,8 +30,17 @@ export class WeatherCache extends DurableObject {
     }
   }
 
-  async fetch() {
+  async fetch(request) {
     const now = Date.now();
+    if (new URL(request.url).pathname === "/api/radar") {
+      const result = await this.refresh("radar", async (time, previous) => ({
+        frames: await updateRadar(time, previous?.frames),
+        checkAfter: time + 4 * 60 * 1000
+      }), now);
+      const frames = (result.frames || []).filter(frame => now - frame.time < 100 * 60 * 1000);
+      const latest = frames.at(-1)?.time;
+      return Response.json({ frames, stale: !latest || Boolean(result.error) || now - latest > 40 * 60 * 1000 });
+    }
     const [model, official] = await Promise.all([
       this.refresh("forecast", fetchForecast, now),
       this.refresh("vigilance", fetchVigilance, now)
@@ -44,10 +55,11 @@ export class WeatherCache extends DurableObject {
 
 export default {
   async fetch(request, env) {
-    if (request.method !== "GET" || new URL(request.url).pathname !== "/api/weather") {
+    const path = new URL(request.url).pathname;
+    if (request.method !== "GET" || !["/api/weather", "/api/radar"].includes(path)) {
       return new Response("Not found", { status: 404 });
     }
-    const source = await env.WEATHER_CACHE.getByName("ecurie-damien-siri").fetch(request);
+    const source = await env.WEATHER_CACHE.getByName(path === "/api/radar" ? "ecurie-radar" : "ecurie-damien-siri").fetch(request);
     const headers = new Headers(source.headers);
     headers.set("Access-Control-Allow-Origin", "https://damiensiri.github.io");
     headers.set("Cache-Control", "public, max-age=60");

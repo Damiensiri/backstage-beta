@@ -133,3 +133,5 @@
 }
 .weather-shell [hidden] { display: none; }
 .weather-note a { color: var(--cyan); }
+.radar-legend { flex-wrap: wrap; }
+.radar-nodata { padding-left: 8px; border-left: 1px solid var(--stroke); }
