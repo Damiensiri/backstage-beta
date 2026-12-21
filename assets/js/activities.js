@@ -16,7 +16,7 @@ window.mountActivitiesPage = function(api, editor, connected) {
   const status = byId("upcomingActivitiesStatus");
   const list = byId("upcomingActivities");
   const form = byId("manageActivityForm");
-  const {space, activity, bookingDate, horseId, slot} = form.elements;
+  const {space, activity, bookingDate, horseId, slot, blockScope, blockStart, blockFinish} = form.elements;
   const create = byId("createActivityBooking");
   const block = byId("createActivityBlock");
   const save = byId("saveManagedActivity");
@@ -99,8 +99,10 @@ window.mountActivitiesPage = function(api, editor, connected) {
         const identity = element("div");
         let label = row.kind === "block" ? "Créneau bloqué" : row.horse;
         if (row.kind === "cancelled") label += " · Annulée";
+        const duration = row.kind === "block" && row.start === "00:00" && row.finish === "24:00"
+          ? "Journée complète" : `${row.start}–${row.finish}`;
         identity.append(element("strong",label),
-          element("small", `${dateFormat.format(new Date(row.date + "T12:00:00Z"))} · ${row.start}–${row.finish}`));
+          element("small", `${dateFormat.format(new Date(row.date + "T12:00:00Z"))} · ${duration}`));
         if (row.reason) identity.append(element("p",row.reason));
         if (emailLabels[row.email]) identity.append(element("small",emailLabels[row.email]));
         item.append(identity);
@@ -158,11 +160,12 @@ window.mountActivitiesPage = function(api, editor, connected) {
   }
 
   async function unblock(row,button) {
-    if (!confirm("Débloquer ce créneau ?")) return;
+    const fullDay = row.start === "00:00" && row.finish === "24:00";
+    if (!confirm(fullDay ? "Débloquer cette journée ?" : "Débloquer ce créneau ?")) return;
     button.disabled = true;
     try {
       await api(root + "/blocks/" + row.id, {method:"DELETE"});
-      loadEntries(0,"Créneau débloqué.");
+      loadEntries(0,fullDay ? "Journée débloquée." : "Créneau débloqué.");
       refreshSlots();
     } catch (error) {
       message(status,error.message,"error");
@@ -205,7 +208,17 @@ window.mountActivitiesPage = function(api, editor, connected) {
   };
 
   function updateSave() {
-    save.disabled = saving || slot.value === "";
+    const isBlock = mode === "blocks";
+    const validSelection = isBlock
+      ? blockScope.value === "day" || Boolean(blockStart.value && blockFinish.value && blockStart.value < blockFinish.value)
+      : slot.value !== "";
+    save.disabled = saving || !bookingDate.validity.valid || !validSelection;
+  }
+
+  function showBlockTimes() {
+    const show = mode === "blocks" && blockScope.value === "time";
+    byId("manageBlockTimes").hidden = blockStart.disabled = blockFinish.disabled = !show;
+    updateSave();
   }
 
   async function loadSlots(notice = "") {
@@ -214,22 +227,19 @@ window.mountActivitiesPage = function(api, editor, connected) {
     slot.replaceChildren(new Option("Choisir un créneau",""));
     slot.disabled = true;
     updateSave();
-    const isBlock = mode === "blocks";
-    if (!bookingDate.validity.valid || (!isBlock && !horseId.value)) {
+    if (mode === "blocks" || !bookingDate.validity.valid || !horseId.value) {
       message(formStatus,notice);
       return;
     }
     message(formStatus,"Chargement des créneaux…");
-    const params = new URLSearchParams({activity:activity.value,space:space.value,date:bookingDate.value});
-    if (!isBlock) params.set("horseId",horseId.value);
+    const params = new URLSearchParams({activity:activity.value,space:space.value,date:bookingDate.value,horseId:horseId.value});
     try {
-      const data = await api(root + "/" + mode + "?" + params, {cache:"no-store"});
+      const data = await api(root + "/reservations?" + params, {cache:"no-store"});
       if (version !== slotVersion) return;
       selectedSlots = data.slots;
       selectedSlots.forEach(({start,finish},index) => slot.append(new Option(`${start}–${finish}`,String(index))));
       slot.disabled = !selectedSlots.length;
-      const empty = isBlock ? "Aucun créneau libre à bloquer pour cette journée." : "Aucun créneau disponible.";
-      message(formStatus,notice || (data.alreadyBooked ? "Ce cheval a déjà une réservation ce jour-là." : selectedSlots.length ? "" : empty),notice ? "error" : "");
+      message(formStatus,notice || (data.alreadyBooked ? "Ce cheval a déjà une réservation ce jour-là." : selectedSlots.length ? "" : "Aucun créneau disponible."),notice ? "error" : "");
     } catch (error) {
       if (version === slotVersion) message(formStatus,error.message,"error");
     }
@@ -274,7 +284,11 @@ window.mountActivitiesPage = function(api, editor, connected) {
     if (spaceFilter.value) space.value = spaceFilter.value;
     if (activityFilter.value) activity.value = activityFilter.value;
     byId("manageActivityHorse").hidden = horseId.disabled = isBlock;
+    byId("manageActivityType").hidden = activity.disabled = isBlock;
+    byId("manageActivitySlot").hidden = isBlock;
+    byId("manageBlockScope").hidden = blockScope.disabled = !isBlock;
     byId("manageActivityHelp").hidden = !isBlock;
+    showBlockTimes();
     space.focus();
     loadSlots();
     if (isBlock || horses) return;
@@ -298,12 +312,16 @@ window.mountActivitiesPage = function(api, editor, connected) {
 
   form.onsubmit = async event => {
     event.preventDefault();
-    if (saving || slot.value === "") return;
-    const selected = selectedSlots[Number(slot.value)];
-    if (!selected) return;
+    if (save.disabled) return;
     const isBlock = mode === "blocks";
-    const payload = {activity:activity.value,space:space.value,date:bookingDate.value,start:selected.start,finish:selected.finish};
-    if (!isBlock) payload.horseId = Number(horseId.value);
+    const payload = {space:space.value,date:bookingDate.value};
+    if (isBlock) {
+      payload.scope = blockScope.value;
+      if (payload.scope === "time") Object.assign(payload,{start:blockStart.value,finish:blockFinish.value});
+    } else {
+      const {start,finish} = selectedSlots[Number(slot.value)];
+      Object.assign(payload,{activity:activity.value,start,finish,horseId:Number(horseId.value)});
+    }
     saving = form.querySelector("fieldset").disabled = true;
     updateSave();
     message(formStatus,"Enregistrement…");
@@ -311,12 +329,14 @@ window.mountActivitiesPage = function(api, editor, connected) {
       await api(root + "/" + mode,{method:"POST",body:JSON.stringify(payload)});
       view.value = "upcoming";
       if (spaceFilter.value && spaceFilter.value !== payload.space) spaceFilter.value = "";
-      if (activityFilter.value && activityFilter.value !== payload.activity) activityFilter.value = "";
+      if (!isBlock && activityFilter.value && activityFilter.value !== payload.activity) activityFilter.value = "";
       closeForm();
-      loadEntries(0,isBlock ? "Créneau bloqué." : "Réservation créée.");
+      const notice = isBlock ? (payload.scope === "day" ? "Journée bloquée." : "Horaire bloqué.") : "Réservation créée.";
+      loadEntries(0,notice);
       editor.refreshPreview();
     } catch (error) {
-      loadSlots(error.message);
+      if (isBlock) message(formStatus,error.message,"error");
+      else loadSlots(error.message);
     } finally {
       saving = form.querySelector("fieldset").disabled = false;
       updateSave();
@@ -330,6 +350,15 @@ window.mountActivitiesPage = function(api, editor, connected) {
   bookingDate.addEventListener("input",showDate);
   bookingDate.addEventListener("change",showDate);
   slot.onchange = updateSave;
+  blockScope.onchange = showBlockTimes;
+  for (const [input,display] of [[blockStart,"manageBlockStartValue"],[blockFinish,"manageBlockFinishValue"]]) {
+    const updateTime = () => {
+      byId(display).textContent = input.value || "—";
+      updateSave();
+    };
+    input.addEventListener("input",updateTime);
+    input.addEventListener("change",updateTime);
+  }
   if (connected) {
     refresh.onclick = () => loadEntries();
     more.onclick = () => loadEntries(nextOffset);
