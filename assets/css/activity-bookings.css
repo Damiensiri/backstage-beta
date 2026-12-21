@@ -90,3 +90,25 @@
   border-radius:12px;
 }
 .activity-day-slot span{font-size:12px;text-align:right}
+
+.activity-booking-copy{
+  margin-bottom:8px;
+  padding:10px;
+  border:1px solid #ffffff24;
+  border-radius:12px;
+}
+.activity-booking-copy > summary{font-weight:700;cursor:pointer}
+.activity-booking-copy-body{display:grid;gap:8px;margin-top:8px}
+.activity-booking-copy-targets{min-width:0;margin:0;padding:0;border:0}
+.activity-booking-copy-targets legend{font-size:13px;font-weight:700}
+#activityCopyTargets{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:4px;
+  margin-top:4px;
+}
+#activityCopyTargets label{display:flex;align-items:center;gap:7px;min-height:44px}
+#activityCopyTargets input{width:18px;height:18px;margin:0;flex:none;accent-color:#ffb23f}
+#activityCopyTargets input:disabled{opacity:.5}
+#activityCopyStatus{margin:0}
+#activityCopyStatus:empty{display:none}

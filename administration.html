@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Espaces — Backstage bêta</title>
 <meta name="theme-color" content="#102b45">
-<link rel="manifest" href="manifest.webmanifest?v=20261211-backstage-beta5">
+<link rel="manifest" href="manifest.webmanifest?v=20261221-copie-plages-beta1">
   <link rel="stylesheet" href="assets/css/administration.css?v=20261211-reservations-mobile-beta5">
-<link rel="stylesheet" href="assets/css/activity-bookings.css?v=20261221-plages-beta1">
+<link rel="stylesheet" href="assets/css/activity-bookings.css?v=20261221-copie-plages-beta1">
 <link rel="stylesheet" href="assets/css/backstage-shell.css?v=20260831-1">
 </head>
 <body>
@@ -162,6 +162,19 @@
           </section>
           <section aria-labelledby="activityWeeklyTitle">
             <h3 id="activityWeeklyTitle">Chaque semaine</h3>
+            <details id="activityCopyDays" class="activity-booking-copy">
+              <summary>Copier les plages à plusieurs jours</summary>
+              <div class="activity-booking-copy-body">
+                <label>Jour à copier <select id="activityCopySource"></select></label>
+                <fieldset class="activity-booking-copy-targets">
+                  <legend>Jours destinataires</legend>
+                  <div id="activityCopyTargets"></div>
+                </fieldset>
+                <p class="section-help">La copie remplace les plages des jours cochés dans le brouillon.</p>
+                <button id="activityCopyApply" class="secondary" type="button">Copier les plages</button>
+                <p id="activityCopyStatus" class="status" role="status"></p>
+              </div>
+            </details>
             <div id="activityBookingDays"></div>
           </section>
           <section aria-labelledby="activityDatedTitle">
@@ -403,7 +416,7 @@
 <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
 <script src="assets/js/notification-format.js?v=20260831-1"></script>
 <script src="assets/js/work-reservations.js?v=20261211-reservations-mobile-beta5"></script>
-<script src="assets/js/activity-bookings.js?v=20261221-plages-beta1"></script>
+<script src="assets/js/activity-bookings.js?v=20261221-copie-plages-beta1"></script>
 <script src="assets/js/administration.js?v=20261221-plages-beta1"></script>
 <script src="assets/js/backstage-push.js?v=20260831-1"></script>
 <script src="assets/js/status-realtime.js?v=20260831-1"></script>

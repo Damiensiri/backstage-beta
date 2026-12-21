@@ -5,6 +5,10 @@ window.mountActivityBookings = function(api) {
   const form = document.getElementById("activityBookingForm");
   const fieldset = form.querySelector("fieldset");
   const days = document.getElementById("activityBookingDays");
+  const copyPanel = document.getElementById("activityCopyDays");
+  const copySource = document.getElementById("activityCopySource");
+  const copyTargets = document.getElementById("activityCopyTargets");
+  const copyStatus = document.getElementById("activityCopyStatus");
   const dated = document.getElementById("activityDatedPeriods");
   const specificDate = form.elements.specificDate;
   const previewDate = form.elements.previewDate;
@@ -142,6 +146,51 @@ window.mountActivityBookings = function(api) {
     }));
   }
 
+  function updateCopyTargets() {
+    for (const input of copyTargets.querySelectorAll("input")) {
+      input.disabled = input.value === copySource.value;
+      if (input.disabled) input.checked = false;
+    }
+  }
+
+  copySource.replaceChildren(...weekdayNames.map((name, index) => new Option(name, String(index + 1))));
+  copyTargets.replaceChildren(...weekdayNames.map((name, index) => {
+    const label = node("label");
+    const input = node("input");
+    input.type = "checkbox";
+    input.value = String(index + 1);
+    label.append(input, document.createTextNode(name));
+    return label;
+  }));
+  function showCopyStatus(message, type = "") {
+    copyStatus.textContent = message;
+    copyStatus.className = ("status " + type).trim();
+  }
+  copySource.onchange = () => {
+    updateCopyTargets();
+    showCopyStatus("");
+  };
+  document.getElementById("activityCopyApply").onclick = () => {
+    if (!record || saving) return;
+    const source = Number(copySource.value);
+    const periods = readPeriods(days, "day", Number).filter(row => row.day === source);
+    if (!periods.length || periods.some(row => !row.start || !row.finish || row.start >= row.finish)) {
+      showCopyStatus("Ajoutez d’abord une ou plusieurs plages valides au jour à copier.", "error");
+      return;
+    }
+    const targets = [...copyTargets.querySelectorAll("input:checked:not(:disabled)")].map(input => Number(input.value));
+    if (!targets.length) {
+      showCopyStatus("Cochez au moins un jour destinataire.", "error");
+      return;
+    }
+    for (const day of targets) {
+      const current = days.querySelector(`[data-day="${day}"]`);
+      current.replaceWith(periodGroup(weekdayNames[day - 1], periods, current.open, "day", day));
+    }
+    dirty = true;
+    showCopyStatus(`Plages copiées sur ${targets.length} jour${targets.length === 1 ? "" : "s"}. Enregistrez le planning pour les appliquer.`, "success");
+  };
+
   function renderDaySlots(slots) {
     daySlots.replaceChildren(...slots.map(slot => {
       const row = node("div", "", "activity-day-slot");
@@ -235,7 +284,7 @@ window.mountActivityBookings = function(api) {
   };
   previewDate.addEventListener("change", loadDay);
   form.addEventListener("input", event => {
-    if (event.target !== previewDate && event.target !== specificDate) dirty = true;
+    if (event.target !== previewDate && event.target !== specificDate && !copyPanel.contains(event.target)) dirty = true;
   });
   form.onsubmit = async event => {
     event.preventDefault();
@@ -259,6 +308,7 @@ window.mountActivityBookings = function(api) {
       const data = await api(endpoint(), {method: "PUT", body: JSON.stringify(settings)});
       render(data);
       dirty = false;
+      showCopyStatus("");
       notify(`Planning de ${activities[activity]} enregistré.`, "success");
     } catch (error) {
       notify(error.message, "error");
@@ -287,6 +337,11 @@ window.mountActivityBookings = function(api) {
     fieldset.disabled = true;
     reload.hidden = true;
     days.replaceChildren();
+    copyPanel.open = false;
+    copySource.selectedIndex = 0;
+    for (const input of copyTargets.querySelectorAll("input")) input.checked = false;
+    updateCopyTargets();
+    showCopyStatus("");
     dated.replaceChildren();
     reservations.replaceChildren();
     notify("");
