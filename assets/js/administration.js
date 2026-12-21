@@ -180,8 +180,13 @@
     }
   }
 
-  const workReservations=window.mountWorkReservations(api);
   const activityBookings=window.mountActivityBookings(api);
+  if(new URLSearchParams(location.search).get("section")==="activities"){
+    showSection("activities");
+    window.mountActivitiesPage(api,activityBookings,Boolean(storedToken));
+    return;
+  }
+  const workReservations=window.mountWorkReservations(api);
 
   async function loadAll(){
     setStatus(elements.connectionStatus,"Chargement…");
@@ -1084,6 +1089,7 @@
 
   function showSection(name){
     const sections={
+      activities:{title:"Activités",subtitle:"Réservations et horaires de longe et de liberté."},
       spaces:{title:"Espaces",subtitle:"Statuts et horaires propres aux espaces de la PWA."},
       notifications:{title:"Notifications",subtitle:"Publication des informations et envoi des notifications push."},
       general:{title:"Horaires",subtitle:"Horaires des écuries et exceptions de date."},
@@ -1095,7 +1101,7 @@
     document.querySelectorAll("[data-admin-section]").forEach(section=>{
       section.hidden=section.dataset.adminSection!==selectedName;
     });
-    if(selectedName!=="spaces")closeSpaceEditor();
+    if(selectedName!=="spaces"&&!elements.spaceEditor.hidden)closeSpaceEditor();
     elements.pageTitle.textContent=sections[selectedName].title;
     elements.pageSubtitle.textContent=sections[selectedName].subtitle;
     document.title=`${sections[selectedName].title} — Backstage bêta`;

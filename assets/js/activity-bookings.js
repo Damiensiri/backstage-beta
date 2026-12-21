@@ -358,14 +358,18 @@ window.mountActivityBookings = function(api) {
   };
 
   return {
-    select(slug) {
+    select(slug, {open = false, activity: selectedActivity = "longe"} = {}) {
       space = ["carriere", "manege"].includes(slug) ? slug : null;
-      activity = "longe";
+      activity = selectedActivity;
       activitySelect.value = activity;
-      panel.open = false;
+      panel.open = open && Boolean(space);
       panel.hidden = !space;
       delete panel.dataset.loaded;
       resetEditor();
+      if (panel.open) {
+        panel.dataset.loaded = space;
+        load();
+      }
     },
     canClose,
     close() {

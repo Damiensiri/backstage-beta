@@ -112,3 +112,28 @@
 #activityCopyTargets input:disabled{opacity:.5}
 #activityCopyStatus{margin:0}
 #activityCopyStatus:empty{display:none}
+
+[data-admin-section="activities"] .panel-heading button{min-height:44px}
+[data-admin-section="activities"] .status:empty{display:none}
+#activitiesSettings{display:inline-block;margin-top:8px;color:#b9e5ff}
+.activity-page-selectors{margin:0 0 16px}
+.activity-page-selectors label,.activity-page-selectors select{min-width:0}
+#upcomingActivities{display:grid;gap:12px}
+#upcomingActivities h3{margin:12px 0 6px;font-size:14px;color:#c1d9e7}
+#upcomingActivities ul{display:grid;gap:5px;margin:0;padding:0;list-style:none}
+#upcomingActivities li{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  min-height:48px;
+  padding:8px 10px;
+  border:1px solid #ffffff24;
+  border-radius:12px;
+}
+#upcomingActivities li div{min-width:0;overflow-wrap:anywhere}
+#upcomingActivities li small{display:block;color:#c1d9e7}
+#upcomingActivities li > span{flex:none;font-variant-numeric:tabular-nums}
+@media(max-width:370px){
+  [data-admin-section="activities"] .activity-booking-date{grid-template-columns:minmax(0,1fr)}
+}
