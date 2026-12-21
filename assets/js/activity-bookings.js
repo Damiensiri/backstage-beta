@@ -4,6 +4,10 @@ window.mountActivityBookings = function(api) {
   const fieldset = form.querySelector("fieldset");
   const days = document.getElementById("activityBookingDays");
   const dates = document.getElementById("activityBlockedDates");
+  const dated = document.getElementById("activityDatedPeriods");
+  const specificDate = form.elements.specificDate;
+  const blockedDate = form.elements.blockedDate;
+  const specificDateValue = document.getElementById("activityDatedValue");
   const status = document.getElementById("activityBookingStatus");
   const reload = document.getElementById("activityBookingReload");
   const reservations = document.getElementById("activityBookingReservations");
@@ -40,9 +44,8 @@ window.mountActivityBookings = function(api) {
     section.querySelector("small").textContent = count ? `${count} plage${count > 1 ? "s" : ""}` : "Sans réservation";
   }
 
-  function createPeriod(section, day, value = {}) {
+  function createPeriod(section, title, value = {}) {
     const period = node("div", "", "activity-booking-period");
-    period.dataset.day = day;
     for (const [field, text] of [["start", "Début"], ["finish", "Fin"]]) {
       const label = node("label", text);
       const time = node("input");
@@ -62,14 +65,36 @@ window.mountActivityBookings = function(api) {
     }
     const remove = button("×", () => {
       period.remove();
-      daySummary(section);
+      if (section.dataset.date && !section.querySelector(".activity-booking-period")) section.remove();
+      else daySummary(section);
       dirty = true;
     });
-    remove.setAttribute("aria-label", `Retirer la plage du ${weekdayNames[day - 1]}`);
+    remove.setAttribute("aria-label", `Retirer la plage · ${title}`);
     period.append(remove);
     section.querySelector(".activity-booking-periods").append(period);
     daySummary(section);
     return period;
+  }
+
+  function periodGroup(title, periods, open, key, value) {
+    const section = node("details", "", "activity-booking-day");
+    section.dataset[key] = value;
+    section.open = open;
+    const summary = node("summary", title);
+    summary.append(node("small"));
+    section.append(summary, node("div", "", "activity-booking-periods"));
+    section.append(button("Ajouter une plage", () => {
+      createPeriod(section, title).querySelector("input").focus();
+      dirty = true;
+    }));
+    for (const period of periods) createPeriod(section, title, period);
+    daySummary(section);
+    return section;
+  }
+
+  function datedGroup(date, periods, open) {
+    const title = dateFormatter.format(new Date(date + "T12:00:00Z"));
+    return periodGroup(title, periods, open, "date", date);
   }
 
   function renderDates() {
@@ -92,24 +117,21 @@ window.mountActivityBookings = function(api) {
     record = data.settings;
     form.elements.duration.value = record.duration;
     form.elements.capacity.value = record.capacity;
-    form.elements.blockedDate.value = "";
-    updateBlockedDate();
+    blockedDate.value = "";
+    specificDate.value = "";
+    updateDateValue(blockedDate, blockedDateValue);
+    updateDateValue(specificDate, specificDateValue);
     days.replaceChildren(...weekdayNames.map((name, index) => {
       const day = index + 1;
-      const section = node("details", "", "activity-booking-day");
-      section.dataset.day = day;
-      section.open = expanded.includes(String(day));
-      const summary = node("summary", name);
-      summary.append(node("small"));
-      section.append(summary, node("div", "", "activity-booking-periods"));
-      section.append(button("Ajouter une plage", () => {
-        createPeriod(section, day).querySelector("input").focus();
-        dirty = true;
-      }));
-      for (const value of record.periods.filter(row => row.day === day)) createPeriod(section, day, value);
-      daySummary(section);
-      return section;
+      return periodGroup(name, record.periods.filter(row => row.day === day), expanded.includes(String(day)), "day", day);
     }));
+    const openDates = new Set([...dated.querySelectorAll("details[open]")].map(item => item.dataset.date));
+    const dateGroups = new Map();
+    for (const period of record.datedPeriods || []) {
+      if (!dateGroups.has(period.date)) dateGroups.set(period.date, []);
+      dateGroups.get(period.date).push(period);
+    }
+    dated.replaceChildren(...[...dateGroups].map(([date, periods]) => datedGroup(date, periods, openDates.has(date))));
     renderDates();
     reservations.replaceChildren(...data.reservations.map(row => {
       const date = dateFormatter.format(new Date(row.date + "T12:00:00Z"));
@@ -148,15 +170,38 @@ window.mountActivityBookings = function(api) {
     }
   });
 
-  function updateBlockedDate() {
-    const value = form.elements.blockedDate.value;
-    blockedDateValue.textContent = value ? shortDate.format(new Date(value + "T12:00:00Z")) : "Choisir";
+  function updateDateValue(input, display) {
+    display.textContent = input.value ? shortDate.format(new Date(input.value + "T12:00:00Z")) : "Choisir";
   }
-  form.elements.blockedDate.addEventListener("input", updateBlockedDate);
-  form.elements.blockedDate.addEventListener("change", updateBlockedDate);
+  for (const [input, display] of [[blockedDate, blockedDateValue], [specificDate, specificDateValue]]) {
+    for (const event of ["input", "change"]) input.addEventListener(event, () => updateDateValue(input, display));
+  }
+
+  document.getElementById("activityAddDatedPeriod").onclick = () => {
+    const date = specificDate.value;
+    if (!date) {
+      specificDate.focus();
+      notify("Choisissez une date pour la plage.", "error");
+      return;
+    }
+    let section = [...dated.children].find(item => item.dataset.date === date);
+    if (!section) {
+      section = datedGroup(date, [{}], true);
+      const next = [...dated.children].find(item => item.dataset.date > date);
+      dated.insertBefore(section, next || null);
+      section.querySelector("input").focus();
+      dirty = true;
+    } else {
+      section.open = true;
+      section.querySelector(":scope > button").focus();
+    }
+    specificDate.value = "";
+    updateDateValue(specificDate, specificDateValue);
+    notify("");
+  };
 
   document.getElementById("activityAddBlockedDate").onclick = () => {
-    const input = form.elements.blockedDate;
+    const input = blockedDate;
     if (!input.value) {
       input.focus();
       notify("Choisissez une date à bloquer.", "error");
@@ -169,17 +214,17 @@ window.mountActivityBookings = function(api) {
       renderDates();
     }
     input.value = "";
-    updateBlockedDate();
+    updateDateValue(blockedDate, blockedDateValue);
     notify("");
   };
 
   form.addEventListener("input", event => {
-    if (event.target !== form.elements.blockedDate) dirty = true;
+    if (event.target !== blockedDate && event.target !== specificDate) dirty = true;
   });
   form.onsubmit = async event => {
     event.preventDefault();
     if (saving || !record) return;
-    const invalid = form.querySelector('input:not([name="blockedDate"]):invalid');
+    const invalid = form.querySelector("input[required]:invalid");
     if (invalid) {
       const day = invalid.closest(".activity-booking-day");
       if (day) day.open = true;
@@ -187,13 +232,16 @@ window.mountActivityBookings = function(api) {
       notify(invalid.validationMessage, "error");
       return;
     }
-    const periods = [...days.querySelectorAll(".activity-booking-period")].map(row => ({
-      day: Number(row.dataset.day),
-      start: row.querySelector('[data-field="start"]').value,
-      finish: row.querySelector('[data-field="finish"]').value
-    }));
+    function readPeriods(container, key, convert) {
+      return [...container.querySelectorAll(".activity-booking-period")].map(row => ({
+        [key]: convert(row.closest(".activity-booking-day").dataset[key]),
+        start: row.querySelector('[data-field="start"]').value,
+        finish: row.querySelector('[data-field="finish"]').value
+      }));
+    }
     const settings = {revision: record.revision, duration: Number(form.elements.duration.value),
-      capacity: Number(form.elements.capacity.value), periods, blockedDates: record.blockedDates};
+      capacity: Number(form.elements.capacity.value), periods: readPeriods(days, "day", Number),
+      datedPeriods: readPeriods(dated, "date", String), blockedDates: record.blockedDates};
     saving = true;
     fieldset.disabled = true;
     notify("Enregistrement…");
@@ -221,6 +269,7 @@ window.mountActivityBookings = function(api) {
       fieldset.disabled = true;
       reload.hidden = true;
       days.replaceChildren();
+      dated.replaceChildren();
       dates.replaceChildren();
       reservations.replaceChildren();
       notify("");

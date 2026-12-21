@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#102b45">
 <link rel="manifest" href="manifest.webmanifest?v=20261211-backstage-beta5">
   <link rel="stylesheet" href="assets/css/administration.css?v=20261211-reservations-mobile-beta5">
-<link rel="stylesheet" href="assets/css/activity-bookings.css?v=20261221-longe-beta2">
+<link rel="stylesheet" href="assets/css/activity-bookings.css?v=20261221-longe-beta3">
 <link rel="stylesheet" href="assets/css/backstage-shell.css?v=20260831-1">
 </head>
 <body>
@@ -143,7 +143,23 @@
             <label>Durée (min)<input name="duration" type="number" min="10" max="180" required></label>
             <label>Places par créneau<input name="capacity" type="number" min="1" max="20" required></label>
           </div>
-          <div id="activityBookingDays"></div>
+          <section aria-labelledby="activityWeeklyTitle">
+            <h3 id="activityWeeklyTitle">Chaque semaine</h3>
+            <div id="activityBookingDays"></div>
+          </section>
+          <section aria-labelledby="activityDatedTitle">
+            <h3 id="activityDatedTitle">Date précise</h3>
+            <div class="activity-booking-date">
+              <label>Date de la plage
+                <span class="work-reservation-time activity-booking-date-control">
+                  <span id="activityDatedValue" class="work-reservation-time-value" aria-hidden="true">Choisir</span>
+                  <input name="specificDate" type="date">
+                </span>
+              </label>
+              <button id="activityAddDatedPeriod" class="secondary" type="button">Ajouter la date</button>
+            </div>
+            <div id="activityDatedPeriods"></div>
+          </section>
           <section aria-labelledby="activityBlockedTitle">
             <h3 id="activityBlockedTitle">Dates bloquées</h3>
             <div class="activity-booking-date">
@@ -383,7 +399,7 @@
 <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
 <script src="assets/js/notification-format.js?v=20260831-1"></script>
 <script src="assets/js/work-reservations.js?v=20261211-reservations-mobile-beta5"></script>
-<script src="assets/js/activity-bookings.js?v=20261221-longe-beta2"></script>
+<script src="assets/js/activity-bookings.js?v=20261221-longe-beta3"></script>
 <script src="assets/js/administration.js?v=20261221-longe-beta1"></script>
 <script src="assets/js/backstage-push.js?v=20260831-1"></script>
 <script src="assets/js/status-realtime.js?v=20260831-1"></script>

@@ -45,7 +45,7 @@
 
 .activity-booking-date{grid-template-columns:minmax(0,1fr) auto}
 .activity-booking-period{grid-template-columns:repeat(2,minmax(0,1fr)) 44px}
-.activity-booking-period button, #activityAddBlockedDate{height:46px}
+.activity-booking-period button, #activityAddBlockedDate, #activityAddDatedPeriod{height:46px}
 .activity-booking-date-control input[type="date"]{
   display:block;
   box-sizing:border-box;
@@ -77,3 +77,5 @@
 .activity-booking-day > summary::before{content:"›";font-size:18px}
 .activity-booking-day[open] > summary::before{transform:rotate(90deg)}
 .activity-booking-day summary small{float:none;margin-left:auto}
+
+#activityDatedPeriods:not(:empty){margin-top:8px}
