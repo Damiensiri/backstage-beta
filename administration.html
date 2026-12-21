@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Espaces — Backstage bêta</title>
 <meta name="theme-color" content="#102b45">
-<link rel="manifest" href="manifest.webmanifest?v=20261221-activites-beta1">
+<link rel="manifest" href="manifest.webmanifest?v=20261221-gestion-activites-beta1">
   <link rel="stylesheet" href="assets/css/administration.css?v=20261211-reservations-mobile-beta5">
-<link rel="stylesheet" href="assets/css/activity-bookings.css?v=20261221-activites-beta1">
+<link rel="stylesheet" href="assets/css/activity-bookings.css?v=20261221-gestion-activites-beta1">
 <link rel="stylesheet" href="assets/css/backstage-shell.css?v=20260831-1">
 </head>
 <body>
@@ -24,14 +24,63 @@
   <section class="admin-section" data-admin-section="activities" hidden>
     <section class="panel" aria-labelledby="upcomingActivitiesTitle">
       <div class="panel-heading">
-        <h2 id="upcomingActivitiesTitle">Réservations à venir</h2>
+        <h2 id="upcomingActivitiesTitle">Réservations</h2>
         <button id="refreshActivities" class="secondary" type="button">Actualiser</button>
+      </div>
+      <div class="activity-page-actions">
+        <button id="createActivityBooking" type="button" aria-controls="manageActivityForm" aria-expanded="false">Créer une réservation</button>
+        <button id="createActivityBlock" type="button" class="secondary" aria-controls="manageActivityForm" aria-expanded="false">Bloquer un créneau</button>
+      </div>
+      <form id="manageActivityForm" hidden>
+        <fieldset class="activity-booking-form">
+          <legend id="manageActivityTitle" class="panel-title"></legend>
+          <div class="activity-booking-fields">
+            <label>Espace<select name="space"></select></label>
+            <label>Activité<select name="activity"></select></label>
+          </div>
+          <div class="activity-booking-fields">
+            <label>Date
+              <span class="work-reservation-time activity-booking-date-control">
+                <span id="manageActivityDateValue" class="work-reservation-time-value" aria-hidden="true"></span>
+                <input name="bookingDate" type="date" required>
+              </span>
+            </label>
+            <label id="manageActivityHorse">Cheval<select name="horseId" required></select></label>
+          </div>
+          <label>Créneau<select name="slot" required disabled></select></label>
+          <p id="manageActivityHelp" class="section-help" hidden>Ce créneau sera indiqué comme réservé pour la longe et la liberté dans cet espace.</p>
+          <p id="manageActivityStatus" class="status" role="status"></p>
+          <div class="activity-page-actions">
+            <button id="saveManagedActivity" type="submit" disabled></button>
+            <button id="closeManagedActivity" class="secondary" type="button">Fermer</button>
+          </div>
+        </fieldset>
+      </form>
+      <div class="activity-list-filters">
+        <label>Période<select id="activityReservationsView"><option value="upcoming">À venir</option><option value="history">Historique</option></select></label>
+        <label>Espace<select id="activityReservationsSpace"></select></label>
+        <label>Activité<select id="activityReservationsKind"></select></label>
       </div>
       <p id="upcomingActivitiesStatus" class="status" role="status"></p>
       <div id="upcomingActivities"></div>
+      <button id="moreActivities" class="secondary" type="button" hidden>Voir la suite</button>
       <a id="activitiesSettings" href="administration.html?section=settings" hidden>Ouvrir les paramètres de connexion</a>
     </section>
     <div id="activityScheduleEditor"></div>
+    <dialog id="cancelActivityDialog" aria-labelledby="cancelActivityTitle">
+      <form id="cancelActivityForm">
+        <h2 id="cancelActivityTitle">Annuler la réservation</h2>
+        <p id="cancelActivityDetails"></p>
+        <label>Motif envoyé par e-mail
+          <textarea name="reason" rows="4" maxlength="500" required></textarea>
+        </label>
+        <p id="cancelActivityStatus" class="status" role="status"></p>
+        <div class="activity-page-actions">
+          <button type="submit">Confirmer l’annulation</button>
+          <button id="closeActivityCancellation" class="secondary" type="button">Retour</button>
+        </div>
+      </form>
+    </dialog>
   </section>
 
   <div data-admin-section="notifications" hidden>
@@ -430,11 +479,11 @@
 <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
 <script src="assets/js/notification-format.js?v=20260831-1"></script>
 <script src="assets/js/work-reservations.js?v=20261211-reservations-mobile-beta5"></script>
-<script src="assets/js/activity-bookings.js?v=20261221-activites-beta1"></script>
-<script src="assets/js/activities.js?v=20261221-activites-beta1"></script>
-<script src="assets/js/administration.js?v=20261221-activites-beta1"></script>
+<script src="assets/js/activity-bookings.js?v=20261221-gestion-activites-beta1"></script>
+<script src="assets/js/activities.js?v=20261221-gestion-activites-beta1"></script>
+<script src="assets/js/administration.js?v=20261221-gestion-activites-beta1"></script>
 <script src="assets/js/backstage-push.js?v=20260831-1"></script>
 <script src="assets/js/status-realtime.js?v=20260831-1"></script>
-<script src="assets/js/backstage-shell.js?v=20261221-activites-beta1"></script>
+<script src="assets/js/backstage-shell.js?v=20261221-gestion-activites-beta1"></script>
 </body>
 </html>

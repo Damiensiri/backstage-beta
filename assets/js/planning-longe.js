@@ -82,10 +82,13 @@ window.mountPlanningLonge = function({api, context, onSaved, onCancelled, showEr
 
   return {
     async cancel(id) {
-      if (!confirm("Annuler cette réservation de longe ?")) return;
+      const reason = window.prompt("Motif de l’annulation à envoyer par e-mail")?.trim();
+      if (!reason) return;
       try {
-        await api(endpoint + "/" + encodeURIComponent(id), {method:"DELETE"});
-        onCancelled();
+        const result = await api(endpoint + "/" + encodeURIComponent(id), {method:"DELETE",body:JSON.stringify({reason})});
+        await onCancelled();
+        if (result.email !== "sent") showError(result.email === "no_recipient"
+          ? "Réservation annulée. Aucun destinataire e-mail." : "Réservation annulée. Envoi de l’e-mail non confirmé.");
       } catch (error) {
         showError(error.message);
       }

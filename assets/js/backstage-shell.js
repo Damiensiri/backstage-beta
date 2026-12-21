@@ -2,7 +2,7 @@
   const links=[
     ["Accueil","index.html","⌂"],
     ["Espaces","administration.html?section=spaces&v=20261211-reservations-mobile-beta5","🏇"],
-    ["Activités","administration.html?section=activities&v=20261221-activites-beta1","📅"],
+    ["Activités","administration.html?section=activities&v=20261221-gestion-activites-beta1","📅"],
     ["Planning","planning.html","🐴"],
     ["Chevaux","horses.html","🐎"],
     ["Paddocks","paddocks.html","🗓️"],
