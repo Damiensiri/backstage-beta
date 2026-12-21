@@ -1,5 +1,7 @@
 window.mountActivityBookings = function(api) {
   const panel = document.getElementById("activityBookingPanel");
+  const activitySelect = document.getElementById("activityBookingKind");
+  const activities = {longe: "longe", liberte: "liberté"};
   const form = document.getElementById("activityBookingForm");
   const fieldset = form.querySelector("fieldset");
   const days = document.getElementById("activityBookingDays");
@@ -16,6 +18,7 @@ window.mountActivityBookings = function(api) {
   const shortDate = new Intl.DateTimeFormat("fr-FR", {dateStyle: "short", timeZone: "UTC"});
   const weekdayNames = ["Lundi","Mardi","Mercredi","Jeudi","Vendredi","Samedi","Dimanche"];
   let space, record;
+  let activity = "longe";
   let revision = 0;
   let dirty = false;
   let saving = false;
@@ -141,7 +144,7 @@ window.mountActivityBookings = function(api) {
   }
 
   function endpoint() {
-    return "/api/admin/activity-bookings?activity=longe&space=" + encodeURIComponent(space);
+    return "/api/admin/activity-bookings?" + new URLSearchParams({activity, space});
   }
 
   async function load() {
@@ -243,41 +246,61 @@ window.mountActivityBookings = function(api) {
       capacity: Number(form.elements.capacity.value), periods: readPeriods(days, "day", Number),
       datedPeriods: readPeriods(dated, "date", String), blockedDates: record.blockedDates};
     saving = true;
+    activitySelect.disabled = true;
     fieldset.disabled = true;
     notify("Enregistrement…");
     try {
       render(await api(endpoint(), {method: "PUT", body: JSON.stringify(settings)}));
       dirty = false;
-      notify("Planning de longe enregistré.", "success");
+      notify(`Planning de ${activities[activity]} enregistré.`, "success");
     } catch (error) {
       notify(error.message, "error");
     } finally {
       saving = false;
+      activitySelect.disabled = false;
       fieldset.disabled = false;
     }
   };
 
+  function canClose() {
+    if (saving) return false;
+    return !dirty || confirm(`Quitter le planning de ${activities[activity]} sans enregistrer ?`);
+  }
+
+  function resetEditor() {
+    revision++;
+    record = null;
+    dirty = false;
+    fieldset.disabled = true;
+    reload.hidden = true;
+    days.replaceChildren();
+    dated.replaceChildren();
+    dates.replaceChildren();
+    reservations.replaceChildren();
+    notify("");
+  }
+
+  activitySelect.onchange = () => {
+    if (!space || !canClose()) {
+      activitySelect.value = activity;
+      return;
+    }
+    activity = activitySelect.value;
+    resetEditor();
+    load();
+  };
+
   return {
     select(slug) {
-      revision++;
       space = ["carriere", "manege"].includes(slug) ? slug : null;
-      record = null;
-      dirty = false;
+      activity = "longe";
+      activitySelect.value = activity;
       panel.open = false;
       panel.hidden = !space;
       delete panel.dataset.loaded;
-      fieldset.disabled = true;
-      reload.hidden = true;
-      days.replaceChildren();
-      dated.replaceChildren();
-      dates.replaceChildren();
-      reservations.replaceChildren();
-      notify("");
+      resetEditor();
     },
-    canClose() {
-      if (saving) return false;
-      return !dirty || confirm("Fermer sans enregistrer le planning de longe ?");
-    },
+    canClose,
     close() {
       revision++;
       space = null;
