@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#102b45">
 <link rel="manifest" href="manifest.webmanifest?v=20261211-backstage-beta5">
   <link rel="stylesheet" href="assets/css/administration.css?v=20261211-reservations-mobile-beta5">
-<link rel="stylesheet" href="assets/css/activity-bookings.css?v=20261221-longe-beta1">
+<link rel="stylesheet" href="assets/css/activity-bookings.css?v=20261221-longe-beta2">
 <link rel="stylesheet" href="assets/css/backstage-shell.css?v=20260831-1">
 </head>
 <body>
@@ -136,7 +136,7 @@
     </details>
     <details id="activityBookingPanel" class="panel collapsible-panel" hidden>
       <summary><span class="panel-title">Planning de longe</span></summary>
-      <p class="section-help">Ajoutez des plages aux jours où la longe est réservable. Les fermetures, les réservations de l’espace et le statut Longe NON restent prioritaires.</p>
+      <p class="section-help">Ajoutez des plages les jours où vous souhaitez proposer la réservation. Une fermeture ou une interdiction ponctuelle bloque uniquement les créneaux concernés.</p>
       <form id="activityBookingForm" novalidate>
         <fieldset class="activity-booking-form" disabled>
           <div class="activity-booking-fields">
@@ -147,7 +147,12 @@
           <section aria-labelledby="activityBlockedTitle">
             <h3 id="activityBlockedTitle">Dates bloquées</h3>
             <div class="activity-booking-date">
-              <label>Ajouter une date<input name="blockedDate" type="date"></label>
+              <label>Ajouter une date
+                <span class="work-reservation-time activity-booking-date-control">
+                  <span id="activityBlockedDateValue" class="work-reservation-time-value" aria-hidden="true">Choisir</span>
+                  <input name="blockedDate" type="date">
+                </span>
+              </label>
               <button id="activityAddBlockedDate" class="secondary" type="button">Bloquer</button>
             </div>
             <ul id="activityBlockedDates"></ul>
@@ -378,7 +383,7 @@
 <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
 <script src="assets/js/notification-format.js?v=20260831-1"></script>
 <script src="assets/js/work-reservations.js?v=20261211-reservations-mobile-beta5"></script>
-<script src="assets/js/activity-bookings.js?v=20261221-longe-beta1"></script>
+<script src="assets/js/activity-bookings.js?v=20261221-longe-beta2"></script>
 <script src="assets/js/administration.js?v=20261221-longe-beta1"></script>
 <script src="assets/js/backstage-push.js?v=20260831-1"></script>
 <script src="assets/js/status-realtime.js?v=20260831-1"></script>

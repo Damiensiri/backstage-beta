@@ -8,6 +8,8 @@ window.mountActivityBookings = function(api) {
   const reload = document.getElementById("activityBookingReload");
   const reservations = document.getElementById("activityBookingReservations");
   const dateFormatter = new Intl.DateTimeFormat("fr-FR", {dateStyle: "long", timeZone: "UTC"});
+  const blockedDateValue = document.getElementById("activityBlockedDateValue");
+  const shortDate = new Intl.DateTimeFormat("fr-FR", {dateStyle: "short", timeZone: "UTC"});
   const weekdayNames = ["Lundi","Mardi","Mercredi","Jeudi","Vendredi","Samedi","Dimanche"];
   let space, record;
   let revision = 0;
@@ -35,7 +37,7 @@ window.mountActivityBookings = function(api) {
 
   function daySummary(section) {
     const count = section.querySelectorAll(".activity-booking-period").length;
-    section.querySelector("small").textContent = count ? `${count} plage${count > 1 ? "s" : ""}` : "Indisponible";
+    section.querySelector("small").textContent = count ? `${count} plage${count > 1 ? "s" : ""}` : "Sans réservation";
   }
 
   function createPeriod(section, day, value = {}) {
@@ -48,7 +50,14 @@ window.mountActivityBookings = function(api) {
       time.required = true;
       time.value = value[field] || "";
       time.dataset.field = field;
-      label.append(time);
+      const control = node("span", "", "work-reservation-time");
+      const display = node("span", time.value || "—", "work-reservation-time-value");
+      display.setAttribute("aria-hidden", "true");
+      const updateTime = () => {display.textContent = time.value || "—";};
+      time.addEventListener("input", updateTime);
+      time.addEventListener("change", updateTime);
+      control.append(display, time);
+      label.append(control);
       period.append(label);
     }
     const remove = button("×", () => {
@@ -84,6 +93,7 @@ window.mountActivityBookings = function(api) {
     form.elements.duration.value = record.duration;
     form.elements.capacity.value = record.capacity;
     form.elements.blockedDate.value = "";
+    updateBlockedDate();
     days.replaceChildren(...weekdayNames.map((name, index) => {
       const day = index + 1;
       const section = node("details", "", "activity-booking-day");
@@ -138,6 +148,13 @@ window.mountActivityBookings = function(api) {
     }
   });
 
+  function updateBlockedDate() {
+    const value = form.elements.blockedDate.value;
+    blockedDateValue.textContent = value ? shortDate.format(new Date(value + "T12:00:00Z")) : "Choisir";
+  }
+  form.elements.blockedDate.addEventListener("input", updateBlockedDate);
+  form.elements.blockedDate.addEventListener("change", updateBlockedDate);
+
   document.getElementById("activityAddBlockedDate").onclick = () => {
     const input = form.elements.blockedDate;
     if (!input.value) {
@@ -152,6 +169,7 @@ window.mountActivityBookings = function(api) {
       renderDates();
     }
     input.value = "";
+    updateBlockedDate();
     notify("");
   };
 
