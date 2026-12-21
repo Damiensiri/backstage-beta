@@ -9,7 +9,7 @@
       Planning — Backstage bêta
     </title>
     <link rel="stylesheet" href="assets/css/backstage-shell.css?v=20260906-prod-chevaux" type="text/css">
-    <link rel="stylesheet" href="assets/css/planning.css?v=20260907-visibility-final" type="text/css">
+    <link rel="stylesheet" href="assets/css/planning.css?v=20261221-reservation-cheval-beta1" type="text/css">
     <link rel="stylesheet" href="assets/css/planning-enhancements.css?v=20260906-prod-chevaux" type="text/css">
     <link rel="stylesheet" href="assets/css/planning-actions.css?v=20260906-prod-chevaux" type="text/css">
     <link rel="stylesheet" href="assets/css/planning-responsive.css?v=20260906-prod-chevaux" type="text/css">
@@ -96,7 +96,11 @@
           <option value="autre">
             Autre
           </option>
-        </select></label><label id="paddockField">Paddock<select id="taskPaddock"><option value="Maison">Maison</option><option value="Grande Voie">Grande Voie</option><option value="Beudot">Beudot</option></select></label><label id="startField">Début (facultatif hors paddock)<input id="taskStart" type="time"></label><label id="endField">Fin (facultative hors paddock)<input id="taskEnd" type="time"></label><div class="wide"><div id="publicationSwitch"><label class="publication-control"><input id="taskPwaVisible" type="checkbox" role="switch">Afficher dans la PWA</label></div><p id="publicationAutomatic" hidden>Publié automatiquement dans le planning du cheval.</p></div><label class="wide">Description<input id="taskDescription" maxlength="300" placeholder="Facultative"></label><label id="requestField" class="wide">Demande de mise au paddock liée (facultatif)<select id="taskRequest">
+        </select></label>
+        <div id="taskLongeBooking" class="wide planning-longe-entry" hidden>
+          <button id="openPlanningLonge" type="button" class="secondary">Réserver un créneau de longe</button>
+          <p id="planningLongeHint" class="muted" role="status"></p>
+        </div><label id="paddockField">Paddock<select id="taskPaddock"><option value="Maison">Maison</option><option value="Grande Voie">Grande Voie</option><option value="Beudot">Beudot</option></select></label><label id="startField">Début (facultatif hors paddock)<input id="taskStart" type="time"></label><label id="endField">Fin (facultative hors paddock)<input id="taskEnd" type="time"></label><div class="wide"><div id="publicationSwitch"><label class="publication-control"><input id="taskPwaVisible" type="checkbox" role="switch">Afficher dans la PWA</label></div><p id="publicationAutomatic" hidden>Publié automatiquement dans le planning du cheval.</p></div><label class="wide">Description<input id="taskDescription" maxlength="300" placeholder="Facultative"></label><label id="requestField" class="wide">Demande de mise au paddock liée (facultatif)<select id="taskRequest">
           <option value="">
             Aucune
           </option>
@@ -107,7 +111,24 @@
           <button type="submit" value="close">Ajouter et fermer</button><button type="submit" value="again" class="secondary">Ajouter une autre tâche</button>
         </div>
       </form>
-    </dialog><script src="assets/js/planning.js?v=20260907-visibility-final" type="text/javascript">
+    </dialog>
+    <dialog id="planningLongeDialog" aria-labelledby="planningLongeTitle">
+      <form id="planningLongeForm">
+        <div class="dialog-heading">
+          <div><h2 id="planningLongeTitle">Réserver un créneau de longe</h2><p id="planningLongeContext" class="muted"></p></div>
+          <button id="closePlanningLonge" type="button" class="secondary close-dialog" aria-label="Fermer">×</button>
+        </div>
+        <label>Espace<select id="planningLongeSpace">
+          <option value="carriere">Carrière</option>
+          <option value="manege">Manège</option>
+        </select></label>
+        <label>Créneau<select id="planningLongeSlot" required></select></label>
+        <p id="planningLongeStatus" class="status" role="status"></p>
+        <button id="savePlanningLonge" type="submit" disabled>Confirmer la réservation</button>
+      </form>
+    </dialog>
+    <script src="assets/js/planning-longe.js?v=20261221-reservation-cheval-beta1" type="text/javascript"></script>
+    <script src="assets/js/planning.js?v=20261221-reservation-cheval-beta1" type="text/javascript">
 </script><script src="assets/js/backstage-shell.js?v=20261217-backstage-beta6" type="text/javascript">
 </script>
   </body>
