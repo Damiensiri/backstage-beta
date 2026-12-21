@@ -5,17 +5,15 @@ window.mountActivityBookings = function(api) {
   const form = document.getElementById("activityBookingForm");
   const fieldset = form.querySelector("fieldset");
   const days = document.getElementById("activityBookingDays");
-  const dates = document.getElementById("activityBlockedDates");
   const dated = document.getElementById("activityDatedPeriods");
-  const blocks = document.getElementById("activityBlockedPeriods");
   const specificDate = form.elements.specificDate;
-  const blockedDate = form.elements.blockedDate;
+  const previewDate = form.elements.previewDate;
   const specificDateValue = document.getElementById("activityDatedValue");
   const status = document.getElementById("activityBookingStatus");
   const reload = document.getElementById("activityBookingReload");
   const reservations = document.getElementById("activityBookingReservations");
   const dateFormatter = new Intl.DateTimeFormat("fr-FR", {dateStyle: "long", timeZone: "UTC"});
-  const blockedDateValue = document.getElementById("activityBlockedDateValue");
+  const previewDateValue = document.getElementById("activityPreviewDateValue");
   const daySlots = document.getElementById("activityDaySlots");
   const dayStatus = document.getElementById("activityDayStatus");
   const parisDate = new Intl.DateTimeFormat("en-CA", {year:"numeric", month:"2-digit", day:"2-digit", timeZone:"Europe/Paris"});
@@ -27,7 +25,6 @@ window.mountActivityBookings = function(api) {
   let dirty = false;
   let saving = false;
   let previewVersion = 0;
-  let previewSlots = [];
 
   function node(tag, text, className) {
     const element = document.createElement(tag);
@@ -77,7 +74,6 @@ window.mountActivityBookings = function(api) {
       if (section.dataset.date && !section.querySelector(".activity-booking-period")) section.remove();
       else daySummary(section);
       dirty = true;
-      renderDaySlots();
     });
     remove.setAttribute("aria-label", `Retirer la plage · ${title}`);
     period.append(remove);
@@ -107,22 +103,6 @@ window.mountActivityBookings = function(api) {
     return periodGroup(title, periods, open, "date", date);
   }
 
-  function renderDates() {
-    dates.replaceChildren(...record.blockedDates.map(date => {
-      const label = dateFormatter.format(new Date(date + "T12:00:00Z"));
-      const item = node("li", label);
-      const remove = button("Retirer", () => {
-        record.blockedDates = record.blockedDates.filter(value => value !== date);
-        dirty = true;
-        renderDates();
-        renderDaySlots();
-      });
-      remove.setAttribute("aria-label", `Retirer le blocage du ${label}`);
-      item.append(remove);
-      return item;
-    }));
-  }
-
   function renderDatedGroups(container, entries) {
     const openDates = new Set([...container.querySelectorAll("details[open]")].map(item => item.dataset.date));
     const groups = new Map();
@@ -139,20 +119,16 @@ window.mountActivityBookings = function(api) {
     form.elements.duration.value = record.duration;
     form.elements.capacity.value = record.capacity;
     specificDate.value = "";
-    updateDateValue(blockedDate, blockedDateValue);
+    updateDateValue(previewDate, previewDateValue);
     updateDateValue(specificDate, specificDateValue);
     days.replaceChildren(...weekdayNames.map((name, index) => {
       const day = index + 1;
       return periodGroup(name, record.periods.filter(row => row.day === day), expanded.includes(String(day)), "day", day);
     }));
     renderDatedGroups(dated, record.datedPeriods || []);
-    renderDatedGroups(blocks, record.blockedPeriods || []);
-    renderDates();
     reservations.replaceChildren(...data.reservations.map(row => {
       const date = dateFormatter.format(new Date(row.date + "T12:00:00Z"));
-      const item = node("li", `${date} · ${row.start}–${row.finish} · ${row.horse}`);
-      if (row.blocked) item.append(node("strong", " · Créneau bloqué", "activity-booking-warning"));
-      return item;
+      return node("li", `${date} · ${row.start}–${row.finish} · ${row.horse}`);
     }));
     if (!data.reservations.length) reservations.append(node("li", "Aucune réservation à venir"));
     loadDay();
@@ -166,72 +142,29 @@ window.mountActivityBookings = function(api) {
     }));
   }
 
-  function renderDaySlots() {
-    daySlots.replaceChildren();
-    if (!record || !blockedDate.value) return;
-    const date = blockedDate.value;
-    const wholeDay = record.blockedDates.includes(date);
-    const periods = readPeriods(blocks, "date", String).filter(row => row.date === date && row.start && row.finish);
-    for (const slot of previewSlots) {
+  function renderDaySlots(slots) {
+    daySlots.replaceChildren(...slots.map(slot => {
       const row = node("div", "", "activity-day-slot");
-      const time = `${slot.start}–${slot.finish}`;
-      const exact = periods.some(block => block.start === slot.start && block.finish === slot.finish);
-      const isBlocked = wholeDay || periods.some(block => block.start < slot.finish && block.finish > slot.start);
-      row.classList.toggle("is-blocked", isBlocked);
-      row.append(node("strong", time));
-      if (wholeDay || (isBlocked && !exact)) {
-        row.append(node("span", "Bloqué", "activity-booking-warning"));
-      } else {
-        const action = button(exact ? "Débloquer" : "Bloquer", () => {
-          let group = blocks.querySelector(`[data-date="${date}"]`);
-          if (exact) {
-            for (const item of group.querySelectorAll(".activity-booking-period")) {
-              const start = item.querySelector('[data-field="start"]').value;
-              const finish = item.querySelector('[data-field="finish"]').value;
-              if (start === slot.start && finish === slot.finish) item.remove();
-            }
-            if (!group.querySelector(".activity-booking-period")) group.remove();
-            else daySummary(group);
-          } else if (group) {
-            createPeriod(group, dateFormatter.format(new Date(date + "T12:00:00Z")), slot);
-          } else {
-            group = datedGroup(date, [slot], false);
-            const next = [...blocks.children].find(item => item.dataset.date > date);
-            blocks.insertBefore(group, next || null);
-          }
-          dirty = true;
-          notify("Enregistrez le planning pour appliquer la modification.");
-          renderDaySlots();
-          rowActionFocus(slot);
-        });
-        action.setAttribute("aria-label", `${exact ? "Débloquer" : "Bloquer"} ${time}`);
-        row.append(action);
-      }
-      daySlots.append(row);
-    }
-  }
-
-  function rowActionFocus(slot) {
-    const time = `${slot.start}–${slot.finish}`;
-    const row = [...daySlots.children].find(item => item.firstChild.textContent === time);
-    row?.querySelector("button")?.focus({preventScroll: true});
+      const label = slot.otherActivity ? "Réservé pour l’autre activité" :
+        slot.bookings ? `${slot.bookings} réservation${slot.bookings > 1 ? "s" : ""}` : "Aucune réservation";
+      row.append(node("strong", `${slot.start}–${slot.finish}`), node("span", label));
+      return row;
+    }));
   }
 
   async function loadDay() {
     const current = ++previewVersion;
-    previewSlots = [];
     daySlots.replaceChildren();
-    if (!record || !blockedDate.value) {
+    if (!record || !previewDate.value) {
       dayStatus.textContent = "";
       return;
     }
     dayStatus.textContent = "Chargement de la journée…";
     try {
-      const data = await api(endpoint() + "&date=" + encodeURIComponent(blockedDate.value));
+      const data = await api(endpoint() + "&date=" + encodeURIComponent(previewDate.value));
       if (current !== previewVersion) return;
-      previewSlots = data.slots;
-      dayStatus.textContent = previewSlots.length ? "" : "Aucun créneau enregistré pour ce jour.";
-      renderDaySlots();
+      dayStatus.textContent = data.slots.length ? "" : "Aucun créneau enregistré pour ce jour.";
+      renderDaySlots(data.slots);
     } catch (error) {
       if (current === previewVersion) dayStatus.textContent = error.message;
     }
@@ -270,7 +203,7 @@ window.mountActivityBookings = function(api) {
   function updateDateValue(input, display) {
     display.textContent = input.value ? shortDate.format(new Date(input.value + "T12:00:00Z")) : "Choisir";
   }
-  for (const [input, display] of [[blockedDate, blockedDateValue], [specificDate, specificDateValue]]) {
+  for (const [input, display] of [[previewDate, previewDateValue], [specificDate, specificDateValue]]) {
     for (const event of ["input", "change"]) input.addEventListener(event, () => updateDateValue(input, display));
   }
 
@@ -292,7 +225,7 @@ window.mountActivityBookings = function(api) {
       section.open = true;
       section.querySelector(":scope > button").focus();
     }
-    if (input !== blockedDate) input.value = "";
+    input.value = "";
     updateDateValue(input, display);
     notify("");
   }
@@ -300,31 +233,9 @@ window.mountActivityBookings = function(api) {
   document.getElementById("activityAddDatedPeriod").onclick = () => {
     addDatedGroup(dated, specificDate, specificDateValue, "Choisissez une date pour la plage.");
   };
-  document.getElementById("activityAddBlockedPeriod").onclick = () => {
-    addDatedGroup(blocks, blockedDate, blockedDateValue, "Choisissez une date à bloquer.");
-  };
-
-  document.getElementById("activityAddBlockedDate").onclick = () => {
-    const input = blockedDate;
-    if (!input.value) {
-      input.focus();
-      notify("Choisissez une date à bloquer.", "error");
-      return;
-    }
-    if (!record.blockedDates.includes(input.value)) {
-      record.blockedDates.push(input.value);
-      record.blockedDates.sort();
-      dirty = true;
-      renderDates();
-    }
-    renderDaySlots();
-    notify("Enregistrez le planning pour appliquer la modification.");
-  };
-
-  blockedDate.addEventListener("change", loadDay);
-  blocks.addEventListener("change", renderDaySlots);
+  previewDate.addEventListener("change", loadDay);
   form.addEventListener("input", event => {
-    if (event.target !== blockedDate && event.target !== specificDate) dirty = true;
+    if (event.target !== previewDate && event.target !== specificDate) dirty = true;
   });
   form.onsubmit = async event => {
     event.preventDefault();
@@ -339,8 +250,7 @@ window.mountActivityBookings = function(api) {
     }
     const settings = {revision: record.revision, duration: Number(form.elements.duration.value),
       capacity: Number(form.elements.capacity.value), periods: readPeriods(days, "day", Number),
-      datedPeriods: readPeriods(dated, "date", String), blockedDates: record.blockedDates,
-      blockedPeriods: readPeriods(blocks, "date", String)};
+      datedPeriods: readPeriods(dated, "date", String)};
     saving = true;
     activitySelect.disabled = true;
     fieldset.disabled = true;
@@ -349,10 +259,7 @@ window.mountActivityBookings = function(api) {
       const data = await api(endpoint(), {method: "PUT", body: JSON.stringify(settings)});
       render(data);
       dirty = false;
-      const affected = data.reservations.filter(row => row.blocked).length;
-      if (affected) reservations.closest("details").open = true;
-      const warning = affected ? ` ${affected} réservation${affected > 1 ? "s" : ""} à vérifier.` : "";
-      notify(`Planning de ${activities[activity]} enregistré.${warning}`, "success");
+      notify(`Planning de ${activities[activity]} enregistré.`, "success");
     } catch (error) {
       notify(error.message, "error");
     } finally {
@@ -370,20 +277,17 @@ window.mountActivityBookings = function(api) {
   function resetEditor() {
     revision++;
     previewVersion++;
-    previewSlots = [];
     daySlots.replaceChildren();
     dayStatus.textContent = "";
     const parts = Object.fromEntries(parisDate.formatToParts(new Date()).map(({type,value}) => [type,value]));
-    blockedDate.value = `${parts.year}-${parts.month}-${parts.day}`;
-    updateDateValue(blockedDate, blockedDateValue);
+    previewDate.value = `${parts.year}-${parts.month}-${parts.day}`;
+    updateDateValue(previewDate, previewDateValue);
     record = null;
     dirty = false;
     fieldset.disabled = true;
     reload.hidden = true;
     days.replaceChildren();
     dated.replaceChildren();
-    blocks.replaceChildren();
-    dates.replaceChildren();
     reservations.replaceChildren();
     notify("");
   }

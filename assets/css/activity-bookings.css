@@ -32,20 +32,17 @@
 .activity-booking-periods{display:grid;gap:6px;margin:6px 0}
 .activity-booking-period button{min-width:44px;padding-inline:8px}
 .activity-booking-form h3{margin:0 0 8px;font-size:1rem}
-#activityBlockedDates, #activityBookingReservations{
+#activityBookingReservations{
   display:grid;
   gap:6px;
   padding-inline-start:18px;
 }
-#activityBlockedDates li button{margin-inline-start:8px}
-#activityBlockedDates:empty{margin:0}
 @media(max-width:370px){
   .activity-booking-date{grid-template-columns:minmax(0,1fr)}
 }
 
 .activity-booking-date{grid-template-columns:minmax(0,1fr) auto}
 .activity-booking-period{grid-template-columns:repeat(2,minmax(0,1fr)) 44px}
-.activity-booking-period button, #activityAddBlockedDate, #activityAddDatedPeriod{height:46px}
 .activity-booking-date-control input[type="date"]{
   display:block;
   box-sizing:border-box;
@@ -80,16 +77,6 @@
 
 #activityDatedPeriods:not(:empty){margin-top:8px}
 
-.activity-booking-block-actions{
-  display:grid;
-  grid-template-columns:repeat(2,minmax(0,1fr));
-  gap:8px;
-  margin-top:8px;
-}
-.activity-booking-block-actions button{width:100%;min-height:44px}
-#activityBlockedPeriods:not(:empty){margin-top:8px}
-.activity-booking-warning{color:#ffd184}
-
 #activityDaySlots:empty, #activityDayStatus:empty{display:none}
 #activityDaySlots{display:grid;gap:6px;margin-top:8px}
 .activity-day-slot{
@@ -98,11 +85,8 @@
   justify-content:space-between;
   gap:8px;
   min-height:44px;
-  padding-inline:10px 0;
+  padding-inline:10px;
   border:1px solid #ffffff24;
   border-radius:12px;
 }
-.activity-day-slot button{min-height:44px}
-.activity-day-slot span{padding-inline-end:10px;font-size:12px}
-
-.activity-day-slot.is-blocked > strong{color:#ffd184}
+.activity-day-slot span{font-size:12px;text-align:right}
