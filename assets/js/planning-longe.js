@@ -1,117 +1,100 @@
 window.mountPlanningLonge = function({api, context, employeesFor, horseName, onSaved, onCancelled, showError}) {
   const byId = id => document.getElementById(id);
-  const dialog = byId("planningLongeDialog");
+  const checkbox = byId("taskLongeBlock");
+  const space = byId("taskLongeSpace");
+  const slot = byId("taskLongeSlot");
   const hint = byId("planningLongeHint");
-  const space = byId("planningLongeSpace");
-  const slot = byId("planningLongeSlot");
+  const endpoint = "/api/admin/activity-bookings/reservations";
+  const dialog = byId("planningLongeDialog");
   const employee = byId("planningLongeEmployee");
   const save = byId("savePlanningLonge");
   const close = byId("closePlanningLonge");
   const status = byId("planningLongeStatus");
-  const endpoint = "/api/admin/activity-bookings/reservations";
-  const dateFormat = new Intl.DateTimeFormat("fr-FR", {dateStyle:"full", timeZone:"UTC"});
-  let draft;
-  let slots = [];
   let version = 0;
+  let assignment;
   let saving = false;
 
-  function updateSave() {
-    save.disabled = saving || (!draft?.assignment && !slot.value);
+  function blocking() {
+    return byId("taskType").value === "longe" && checkbox.checked;
   }
 
-  async function loadSlots(message = "") {
+  async function loadSlots(selected = "") {
     const current = ++version;
-    slots = [];
-    slot.replaceChildren(new Option("Choisir un créneau", ""));
+    const enabled = blocking();
+    const draft = context();
+    byId("taskLongeFields").hidden = !enabled;
+    space.disabled = !enabled;
+    slot.replaceChildren(new Option("Choisir un créneau",""));
     slot.disabled = true;
-    updateSave();
-    status.textContent = message || "Chargement des créneaux…";
-    try {
-      const query = new URLSearchParams({space:space.value, date:draft.date, horseId:draft.horseId});
-      const data = await api(endpoint + "?" + query);
-      if (current !== version || !dialog.open) return;
-      slots = data.slots;
-      slots.forEach(({start,finish}, index) => slot.append(new Option(`${start}–${finish}`, String(index))));
-      slot.disabled = !slots.length;
-      status.textContent = message || (data.alreadyBooked ? "Ce cheval a déjà une réservation pour ce jour." :
-        slots.length ? "" : "Aucun créneau de longe disponible pour cet espace ce jour-là.");
-    } catch (error) {
-      if (current === version && dialog.open) status.textContent = error.message;
-    }
-  }
-
-  function showDraft() {
-    const {assignment, date, employeeId, employeeName} = draft;
-    byId("planningLongeTitle").textContent = assignment ? "Salarié attribué à la longe" : "Réserver un créneau de longe";
-    byId("planningLongeContext").textContent = draft.horseName + " · " +
-      dateFormat.format(new Date(date + "T12:00:00Z")) +
-      (assignment ? ` · ${draft.startsAt}–${draft.endsAt} · ${draft.space}` : "");
-    byId("planningLongeSpaceField").hidden = byId("planningLongeSlotField").hidden = Boolean(assignment);
-    space.disabled = slot.disabled = Boolean(assignment);
-    const available = employeesFor(date);
-    employee.replaceChildren(new Option(available.length || employeeId ? "Aucun salarié" : "Aucun salarié prévu ce jour-là",""));
-    available.forEach(person => employee.append(new Option(person.name,String(person.id))));
-    if (employeeId && !available.some(person=>person.id===employeeId)) {
-      employee.append(new Option((employeeName || "Salarié attribué")+" (indisponible)",String(employeeId)));
-    }
-    employee.value = employeeId ? String(employeeId) : "";
-    save.textContent = assignment ? "Enregistrer l’affectation" : "Confirmer la réservation";
-    status.textContent = "";
-    dialog.showModal();
-    updateSave();
-    if (!assignment) loadSlots();
-  }
-
-  byId("openPlanningLonge").onclick = () => {
-    draft = context();
+    hint.textContent = "";
+    if (!enabled) return;
     if (!draft) {
-      hint.textContent = "Choisissez un cheval et un seul jour.";
+      hint.textContent = "Sélectionnez un seul jour pour bloquer un créneau.";
       return;
     }
-    hint.textContent = "";
-    showDraft();
-  };
+    hint.textContent = "Chargement des créneaux…";
+    try {
+      const query = new URLSearchParams({space:space.value,week:draft.week,dayIndex:draft.dayIndex});
+      if (draft.taskId) query.set("taskId",draft.taskId);
+      const data = await api("/api/admin/planning/longe-slots?" + query);
+      if (current !== version) return;
+      for (const {start,finish} of data.slots) slot.append(new Option(`${start}–${finish}`,`${start}|${finish}`));
+      if ([...slot.options].some(option=>option.value===selected)) slot.value = selected;
+      slot.disabled = !data.slots.length;
+      hint.textContent = data.slots.length ? "" : "Aucun créneau disponible ce jour pour cet espace.";
+    } catch (error) {
+      if (current === version) hint.textContent = error.message;
+    }
+  }
+
   space.onchange = () => loadSlots();
-  slot.onchange = updateSave;
+
   close.onclick = () => dialog.close();
   dialog.addEventListener("cancel", event => {if (saving) event.preventDefault();});
-  dialog.addEventListener("close", () => {version++;});
   byId("planningLongeForm").onsubmit = async event => {
     event.preventDefault();
-    if (saving || (!draft.assignment && !slot.value)) return;
-    const selected = slots[Number(slot.value)];
-    if (!draft.assignment && !selected) return;
+    if (saving || !assignment) return;
     saving = true;
-    space.disabled = slot.disabled = close.disabled = employee.disabled = true;
-    updateSave();
-    status.textContent = draft.assignment ? "Enregistrement…" : "Réservation…";
+    save.disabled = close.disabled = employee.disabled = true;
     try {
-      const employeeId = Number(employee.value) || null;
-      if (draft.assignment) {
-        await api(endpoint + "/" + draft.sourceId,{method:"PATCH",body:JSON.stringify({employeeId})});
-      } else {
-        await api(endpoint,{method:"POST",body:JSON.stringify({
-          date:draft.date,horseId:draft.horseId,space:space.value,start:selected.start,finish:selected.finish,employeeId
-        })});
-      }
+      await api(endpoint + "/" + assignment.sourceId,{method:"PATCH",body:JSON.stringify({employeeId:Number(employee.value)||null})});
       dialog.close();
-      await onSaved(draft.assignment);
+      await onSaved();
     } catch (error) {
-      if (draft.assignment) status.textContent = error.message;
-      else await loadSlots(error.message);
+      status.textContent = error.message;
     } finally {
-      saving = false;
-      space.disabled = Boolean(draft.assignment);
-      close.disabled = employee.disabled = false;
-      updateSave();
+      saving = save.disabled = close.disabled = employee.disabled = false;
     }
   };
 
   return {
+    blocking,
+    refresh() {return loadSlots(slot.value);},
+    reset(task) {
+      checkbox.checked = Boolean(task?.longeSpace);
+      if (task?.longeSpace) space.value = task.longeSpace;
+      return loadSlots(task?.longeSpace ? `${task.startsAt}|${task.endsAt}` : "");
+    },
+    selected() {
+      if (!blocking()) return {longeSpace:null};
+      if (!slot.value || slot.disabled) throw Error("Choisissez un créneau à bloquer pour cette longe.");
+      const [startsAt,endsAt] = slot.value.split("|");
+      return {longeSpace:space.value,startsAt,endsAt};
+    },
     assign(booking) {
       if (!booking?.canAssign) return;
-      draft = {...booking,horseName:horseName(booking.horseId),assignment:true};
-      showDraft();
+      assignment = booking;
+      byId("planningLongeContext").textContent = `${horseName(booking.horseId)} · ${booking.startsAt}–${booking.endsAt} · ${booking.space}`;
+      const available = employeesFor(booking.date);
+      employee.replaceChildren(new Option("Aucun salarié",""));
+      for (const person of available) employee.append(new Option(person.name,String(person.id)));
+      if (booking.employeeId && !available.some(person=>person.id===booking.employeeId)) {
+        employee.append(new Option((booking.employeeName || "Salarié attribué")+" (indisponible)",String(booking.employeeId)));
+      }
+      employee.value = String(booking.employeeId||"");
+      status.textContent = "";
+      save.disabled = false;
+      dialog.showModal();
     },
     async cancel(id) {
       const reason = window.prompt("Motif de l’annulation à envoyer par e-mail")?.trim();

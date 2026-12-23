@@ -56,3 +56,8 @@ dialog{border-radius:16px;padding:16px}
 #savePlanningLonge:disabled{opacity:.55;cursor:default}
 
 .activity-booking-task .task-actions{flex-wrap:wrap}
+
+.task-longe-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:8px}
+.task-longe-fields select{width:100%;min-width:0}
+@media(max-width:420px){.task-longe-fields{grid-template-columns:1fr}}
+#taskSaveError:empty{display:none}
