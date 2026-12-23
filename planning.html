@@ -9,7 +9,7 @@
       Planning — Backstage bêta
     </title>
     <link rel="stylesheet" href="assets/css/backstage-shell.css?v=20260906-prod-chevaux" type="text/css">
-    <link rel="stylesheet" href="assets/css/planning.css?v=20261223-longe-tache-beta2" type="text/css">
+    <link rel="stylesheet" href="assets/css/planning.css?v=20261223-longe-obligatoire-beta3" type="text/css">
     <link rel="stylesheet" href="assets/css/planning-enhancements.css?v=20260906-prod-chevaux" type="text/css">
     <link rel="stylesheet" href="assets/css/planning-actions.css?v=20260906-prod-chevaux" type="text/css">
     <link rel="stylesheet" href="assets/css/planning-responsive.css?v=20260906-prod-chevaux" type="text/css">
@@ -98,10 +98,9 @@
           </option>
         </select></label>
         <div id="taskLongeBooking" class="wide planning-longe-entry" hidden>
-          <label class="publication-control"><input id="taskLongeBlock" type="checkbox">Bloquer un créneau côté client</label>
           <div class="task-longe-fields" id="taskLongeFields" hidden>
-            <label>Espace<select id="taskLongeSpace"><option value="carriere">Carrière</option><option value="manege">Manège</option></select></label>
-            <label>Créneau<select id="taskLongeSlot"></select></label>
+            <label>Espace<select id="taskLongeSpace"></select></label>
+            <label>Créneau de longe (obligatoire)<select id="taskLongeSlot"></select></label>
           </div>
           <p id="planningLongeHint" class="muted" role="status"></p>
         </div><label id="paddockField">Paddock<select id="taskPaddock"><option value="Maison">Maison</option><option value="Grande Voie">Grande Voie</option><option value="Beudot">Beudot</option></select></label><label id="startField">Début (facultatif hors paddock)<input id="taskStart" type="time"></label><label id="endField">Fin (facultative hors paddock)<input id="taskEnd" type="time"></label><div class="wide"><div id="publicationSwitch"><label class="publication-control"><input id="taskPwaVisible" type="checkbox" role="switch">Afficher dans la PWA</label></div><p id="publicationAutomatic" hidden>Publié automatiquement dans le planning du cheval.</p></div><label class="wide">Description<input id="taskDescription" maxlength="300" placeholder="Facultative"></label><label id="requestField" class="wide">Demande de mise au paddock liée (facultatif)<select id="taskRequest">
@@ -128,8 +127,8 @@
         <button id="savePlanningLonge" type="submit" disabled>Enregistrer l’affectation</button>
       </form>
     </dialog>
-    <script src="assets/js/planning-longe.js?v=20261223-longe-tache-beta2" type="text/javascript"></script>
-    <script src="assets/js/planning.js?v=20261223-longe-tache-beta2" type="text/javascript">
+    <script src="assets/js/planning-longe.js?v=20261223-longe-obligatoire-beta3" type="text/javascript"></script>
+    <script src="assets/js/planning.js?v=20261223-longe-obligatoire-beta3" type="text/javascript">
 </script><script src="assets/js/backstage-shell.js?v=20261221-gestion-activites-beta1" type="text/javascript">
 </script>
   </body>
