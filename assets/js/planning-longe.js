@@ -1,5 +1,6 @@
 window.mountPlanningLonge = function({api, context, fieldsChanged, employeesFor, horseName, onSaved, onCancelled, showError}) {
   const byId = id => document.getElementById(id);
+  const mode = byId("taskLongeMode");
   const space = byId("taskLongeSpace");
   const slot = byId("taskLongeSlot");
   const hint = byId("planningLongeHint");
@@ -20,7 +21,7 @@ window.mountPlanningLonge = function({api, context, fieldsChanged, employeesFor,
   let choices = [];
 
   function blocking() {
-    return byId("taskType").value === "longe" && (required || checking || Boolean(errorMessage));
+    return byId("taskType").value === "longe" && mode.value!=="manual" && (required || checking || Boolean(errorMessage));
   }
 
   function showSlots(selected = "") {
@@ -33,6 +34,26 @@ window.mountPlanningLonge = function({api, context, fieldsChanged, employeesFor,
     hint.textContent = slots.length ? "Le créneau sera bloqué côté client." : "Aucun créneau disponible dans cet espace.";
   }
 
+  function showMode(selected = slot.value) {
+    const manual = mode.value==="manual";
+    const multiple = context().days.length>1;
+    byId("taskLongeModeField").hidden = !required;
+    byId("taskLongeFields").hidden = !required || manual || multiple;
+    space.disabled = !required || manual || multiple || !choices.length;
+    slot.disabled = true;
+    slot.required = false;
+    if (!required) {
+      hint.textContent = "";
+    } else if (manual) {
+      hint.textContent = "Renseignez les horaires de la tâche.";
+    } else if (multiple) {
+      hint.textContent = "Sélectionnez un seul jour pour choisir son créneau de longe.";
+    } else {
+      showSlots(selected);
+    }
+    fieldsChanged();
+  }
+
   async function loadSlots(preferredSpace = space.value, selected = slot.value) {
     const current = ++version;
     const draft = context();
@@ -41,7 +62,7 @@ window.mountPlanningLonge = function({api, context, fieldsChanged, employeesFor,
     required = false;
     errorMessage = "";
     choices = [];
-    byId("taskLongeFields").hidden = true;
+    byId("taskLongeModeField").hidden = byId("taskLongeFields").hidden = true;
     space.disabled = slot.disabled = true;
     slot.required = false;
     hint.textContent = enabled ? "Chargement des créneaux…" : "";
@@ -54,20 +75,13 @@ window.mountPlanningLonge = function({api, context, fieldsChanged, employeesFor,
       if (current !== version) return;
       required = data.required;
       choices = data.spaces;
-      if (!required) {
-        hint.textContent = "";
-      } else if (draft.days.length>1) {
-        hint.textContent = "Sélectionnez un seul jour pour choisir son créneau de longe.";
-      } else {
-        byId("taskLongeFields").hidden = false;
-        space.replaceChildren(...choices.map(entry=>new Option(labels[entry.space],entry.space)));
-        space.disabled = !choices.length;
-        const preferred = choices.find(entry=>entry.space===preferredSpace);
-        const firstAvailable = choices.find(entry=>entry.slots.length);
-        const chosen = preferred?.slots.length ? preferred : firstAvailable ?? preferred;
-        if (chosen) space.value = chosen.space;
-        showSlots(space.value===preferredSpace ? selected : "");
-      }
+      space.replaceChildren(...choices.map(entry=>new Option(labels[entry.space],entry.space)));
+      const preferred = choices.find(entry=>entry.space===preferredSpace);
+      const firstAvailable = choices.find(entry=>entry.slots.length);
+      const chosen = preferred?.slots.length ? preferred : firstAvailable ?? preferred;
+      if (chosen) space.value = chosen.space;
+      showMode(space.value===preferredSpace ? selected : "");
+
     } catch (error) {
       if (current !== version) return;
       errorMessage = error.message;
@@ -80,6 +94,7 @@ window.mountPlanningLonge = function({api, context, fieldsChanged, employeesFor,
     }
   }
 
+  mode.onchange = () => showMode();
   space.onchange = () => showSlots();
 
   close.onclick = () => dialog.close();
@@ -104,12 +119,14 @@ window.mountPlanningLonge = function({api, context, fieldsChanged, employeesFor,
     blocking,
     refresh() {return loadSlots();},
     reset(task) {
+      mode.value = task?.type==="longe"&&!task.longeSpace ? "manual" : "slot";
       return loadSlots(task?.longeSpace ?? "",task?.longeSpace ? `${task.startsAt}|${task.endsAt}` : "");
     },
     selected() {
       if (checking) throw Error("Attendez le chargement des créneaux de longe.");
       if (errorMessage) throw Error(errorMessage);
       if (!required) return {longeSpace:null};
+      if (mode.value==="manual") return {longeSpace:null,longeOutsideSlot:true};
       if (context().days.length!==1) throw Error("Sélectionnez un seul jour pour choisir son créneau de longe.");
       if (!slot.value || slot.disabled) throw Error("Choisissez un créneau disponible pour cette longe.");
       const [startsAt,endsAt] = slot.value.split("|");
