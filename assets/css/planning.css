@@ -54,3 +54,5 @@ dialog{border-radius:16px;padding:16px}
 #planningLongeContext{margin:4px 0}
 #planningLongeHint:empty,#planningLongeStatus:empty{display:none}
 #savePlanningLonge:disabled{opacity:.55;cursor:default}
+
+.activity-booking-task .task-actions{flex-wrap:wrap}
