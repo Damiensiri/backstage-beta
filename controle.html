@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0c1016">
+<title>Centre de contrôle — Backstage bêta</title>
+<link rel="stylesheet" href="assets/css/controle.css">
+<script defer src="assets/js/controle.js"></script>
+</head>
+<body>
+<header><div class="wrap bar">
+<a href="index.html"><span data-icon="left"></span> Backstage</a>
+<span class="brand">Écurie Damien Siri</span>
+<span class="demo">Bêta · Données fictives</span>
+</div></header>
+<main class="wrap">
+<div class="line heading"><h1>Centre de contrôle</h1>
+<div class="clock"><label for="time">Heure simulée</label><input id="time" type="range" min="420" max="1260" step="15" value="630"><output for="time" id="now"></output></div></div>
+<div class="stats" id="stats"></div>
+<div class="layout">
+<section class="timeline">
+<div class="line"><h2>Occupation des espaces</h2><select id="group" aria-label="Filtrer les espaces"><option value="all">Tous les espaces</option><option value="work">Travail</option><option value="park">Paddocks</option><option value="free">Libres à cette heure</option></select></div>
+<div class="scroll" id="scroll" tabindex="0" role="region" aria-label="Frise des réservations de 7 h à 21 h"><div id="grid"></div></div>
+<div class="key"><span><i></i>Libre</span><span><i class="closed"></i>Fermé</span><span><i class="mark"></i>Heure simulée</span><small id="hint">↔ Faire défiler</small></div>
+</section>
+<section><h2>Activités du jour</h2><div id="chart"></div></section>
+<section><div class="line"><h2>Suivi des chevaux</h2><input id="search" type="search" placeholder="Rechercher un cheval" aria-label="Rechercher un cheval"></div>
+<div class="tabs" id="tabs"></div><div id="horses"></div></section>
+<section><div class="line"><h2>À venir</h2><span id="count"></span></div><div id="next"></div></section>
+</div>
+</main>
+<dialog id="detail" aria-labelledby="modalTitle"><form method="dialog"><button aria-label="Fermer">×</button></form><div id="content"></div></dialog>
+</body></html>
