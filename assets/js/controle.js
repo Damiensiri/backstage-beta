@@ -12,128 +12,111 @@ const paths={
 };
 const icon=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${paths[k]}"/></svg>`;
 document.querySelector('[data-icon]').innerHTML=icon('left');
-const colors=['#6edcb4','#86baff','#c3a2ff','#ffbf70','#ff949c'];
-const types=['Paddock','Travail','Longe','Liberté','Cours'];
-const names=['Iris','Tornado','Pépite','Saphir','Opale','Fidji','Roxane','Bambou','Jade','Calypso','Étoile','Alezan','Ulysse','Luna','Némo','Gala','Jazz','Olympe'];
+// Maquette autonome. Les activités autorisées peuvent se chevaucher.
+const palette=['#6edcb4','#c3a2ff','#ffbf70'];
+const kinds=['Ouverture','Longe','Liberté'];
 const spaces=[
- ['Carrière','arena',8,20,[[8,9,1,1],[9.5,11,4,0],[11.5,12.5,2,7],[14,15.5,1,9],[16,17,3,11],[18,20,4,15]]],
- ['Manège','roof',7,21,[[7.5,9,4,5],[9,10,3,6],[10,11,2,2],[13,14.5,1,10],[15,16,2,12],[17,18.5,4,14],[19,20,3,1]]],
- ['Maison','park',8,18,[[8,10,0,9],[10,12,0,3],[13,15,0,0],[16,18,0,2]]],
- ['Grande voie','park',9,19,[[9,10,0,8],[11,13,0,4],[14,16,0,6],[16.5,18.5,0,7]]],
- ['Beudot','park',8,18,[[8,9,0,12],[9.5,11.5,0,13],[12,14,0,null],[15,17,0,5]]]
-].map(([label,symbol,open,close,slots],id)=>({label,symbol,open,close,id,slots}));
-const events=spaces.flatMap(space=>space.slots.map(([start,end,type,horse])=>({space,start,end,type,horse,name:names[horse]||'Camille Martin'}))).sort((a,b)=>a.start-b.start);
+ ['Écuries','clock',[7,21]],
+ ['Carrière','arena',[8,20],[8,12],[13,16]],
+ ['Manège','roof',[7,21],[14,18],[9,11]],
+ ['Maison','park',[8,18]],
+ ['Grande voie','park',[9,19]],
+ ['Beudot','park',[8,18]]
+].map(([label,symbol,...slots],id)=>({label,symbol,slots,id}));
+const horses=[
+ ['Iris','Travail sur le plat',false],['Tornado','Longe',true],['Pépite','Liberté',false],
+ ['Saphir','Paddock',true],['Opale','Marche en main',false],['Fidji','Cours',false],
+ ['Roxane','Repos',false],['Bambou','Paddock',false],['Jazz','Repos',false]
+];
 const clock=h=>String(Math.floor(h)).padStart(2,'0')+':'+String(Math.round(h%1*60)).padStart(2,'0');
-const period=e=>clock(e.start)+' – '+clock(e.end);
+const period=slot=>slot.map(clock).join(' – ');
 const place=s=>(s.symbol==='park'?'Paddock ':'')+s.label;
-const ongoing=e=>e.start<=hour&&hour<e.end;
-const available=s=>s.open<=hour&&hour<s.close&&!events.some(e=>e.space===s&&ongoing(e));
-const state=e=>ongoing(e)?'En cours':e.start>hour?'À venir':'Terminé';
-const percent=h=>(h-7)*100/14+'%';
-const position=(a,b)=>`left:${percent(a)};width:calc(${(b-a)*100/14}% - 2px)`;
-let hour,filter='Tous';
+const active=slot=>slot&&slot[0]<=hour&&hour<slot[1];
+const pct=h=>(h-7)*100/14+'%';
+const filters=['Tout','Longe','Liberté','Paddocks'];
+let hour,group=0,filter='Tous';
 function render(){
  hour=Number($('time').value)/60;
  $('now').value=clock(hour);
  $('time').setAttribute('aria-valuetext',clock(hour));
- const running=events.filter(ongoing).length,free=spaces.filter(available).length;
- const done=events.filter(e=>e.end<=hour).length;
- const active=names.filter((_,i)=>events.some(e=>e.horse===i)).length;
- $('stats').innerHTML=[
- ['clock','Écuries',hour<21?'Ouvertes':'Fermées','07:00 – 21:00',3,'hours'],
- ['map','Espaces libres',free+' / '+spaces.length,running+' occupé'+(running===1?'':'s')+' à '+clock(hour),0,'free'],
- ['pulse','Activités en cours',running,done+' sur '+events.length+' terminées',1,'running'],
- ['horse','Chevaux suivis',names.length,active+' avec activité',2,'roster']
- ].map(([symbol,title,val,sub,c,action])=>`<button class="metric" data-action="${action}" style="--c:${colors[c]}"><span>${icon(symbol)}</span><div><small>${title}</small><strong>${val}</strong><small>${sub}</small></div></button>`).join('');
+ const opened=spaces.slice(1).filter(s=>active(s.slots[0]));
+ const general=spaces[0].slots[0];
+ const cards=[
+ ['clock','Écuries',active(general)?'Ouvertes':'Fermées',period(general),0],
+ ['map','Espaces ouverts',opened.length+' / 5','Carrière, manège et paddocks',0],
+ ...[1,2].map(k=>{
+  const current=spaces.find(s=>active(s.slots[k]));
+  const next=spaces.filter(s=>s.slots[k]?.[0]>hour).sort((a,b)=>a.slots[k][0]-b.slots[k][0])[0];
+  return ['horse',kinds[k],current?.label||'Hors plage',current?'Jusqu’à '+clock(current.slots[k][1]):next?next.label+' à '+clock(next.slots[k][0]):'Fin des plages du jour',k];
+ })
+ ];
+ $('stats').innerHTML=cards.map(([symbol,title,val,sub,c],i)=>`<button class="metric" data-card="${i}" style="--c:${palette[c]}"><span>${icon(symbol)}</span><div><small>${title}</small><strong>${val}</strong><small>${sub}</small></div></button>`).join('');
  drawGrid();
- drawHorses();
- const future=events.filter(e=>e.start>hour);
- $('count').textContent=future.length+' créneau'+(future.length===1?'':'x');
- $('next').innerHTML=future.map(eventRow).join('')||'<p>Plus de départ prévu aujourd’hui.</p>';
+ const changes=spaces.flatMap(s=>s.slots.flatMap((slot,k)=>slot.map((time,i)=>({s,k,time,i})))).filter(e=>e.time>hour).sort((a,b)=>a.time-b.time);
+ $('count').textContent=changes.length;
+ $('next').innerHTML=changes.map(({s,k,time,i})=>`<button class="event" data-space="${s.id}" style="--c:${palette[k]}"><time>${clock(time)}</time><span><b>${place(s)}</b><small>${k?(i?'Fin':'Début')+' · '+kinds[k]:i?'Fermeture':'Ouverture'}</small></span>${icon('right')}</button>`).join('')||'<p>Fin de journée.</p>';
 }
 function drawGrid(){
- const group=$('group').value;
- const shown=spaces.filter(s=>group==='all'||(group==='free'?available(s):group===(s.symbol==='park'?'park':'work')));
- const axis=Array.from({length:14},(_,i)=>`<span style="left:${percent(i+7)}">${i+7}h</span>`).join('');
- $('grid').innerHTML=shown.length?`<div class="lane"><div class="space" style="height:34px"></div><div class="axis">${axis}</div></div>`+shown.map(s=>{
- const blocks=events.filter(e=>e.space===s).map(e=>{
- const title=[e.name,types[e.type],period(e)].join(' · ');
- return `<button data-event="${events.indexOf(e)}" title="${title}" aria-label="${title}" class="block" style="${position(e.start,e.end)};--c:${colors[e.type]}">${e.name}</button>`;
+ $('filters').innerHTML=filters.map((f,i)=>`<button data-group="${i}" aria-pressed="${group===i}">${f}</button>`).join('');
+ const axis=Array.from({length:15},(_,i)=>`<span style="left:${pct(i+7)}">${i+7}h</span>`).join('');
+ const shown=spaces.filter(s=>!group||(group===3?s.symbol==='park':s.slots[group]));
+ $('grid').innerHTML=`<div class="lane"><div class="space" style="height:34px">Espaces</div><div class="axis">${axis}</div></div>`+shown.map(s=>{
+ const tracks=s.slots.map((slot,k)=>{
+ if(k&&group&&group!==k)return '';
+ const [a,b]=slot;
+ const title=place(s)+' · '+kinds[k]+' · '+period(slot);
+ return `<div class="track"><button class="block" data-space="${s.id}" aria-label="${title}" style="left:${pct(a)};width:${(b-a)*100/14}%;--c:${palette[k]}">${k&&b-a>2?kinds[k]+' · ':''}${period(slot)}</button></div>`;
  }).join('');
- const closed=(a,b)=>b>a?`<span class="closed" style="${position(a,b)}"></span>`:'';
- return `<div class="lane"><button class="space" data-space="${s.id}" aria-label="${place(s)}">${icon(s.symbol)}<span>${s.label}<small>${s.symbol==='park'?'Paddock · ':''}${s.open}h – ${s.close}h</small></span></button><div class="track">${closed(7,s.open)}${closed(s.close,21)}${blocks}</div></div>`;
- }).join('')+`<div class="pin" style="left:calc(var(--name) + (100% - var(--name)) * ${(hour-7)/14} - 1px)"></div>`:'<p>Aucun espace libre à cette heure.</p>';
+ return `<div class="lane"><button class="space" data-space="${s.id}">${icon(s.symbol)}<span>${s.label}<small>${s.symbol==='park'?'Paddock · ':''}${active(s.slots[0])?'Ouvert':'Fermé'}${s.id===0?'es':s.id===1?'e':''}</small><small class="hours">${period(s.slots[0])}</small></span></button><div class="tracks">${tracks}</div></div>`;
+ }).join('')+`<div class="pin" style="left:calc(var(--name) + (100% - var(--name)) * ${(hour-7)/14} - 1px)"></div>`;
+ centerTime();
 }
 function centerTime(){
- const pin=$('grid').querySelector('.pin');
- const scroll=$('scroll');
- $('hint').hidden=!pin||scroll.scrollWidth<=scroll.clientWidth;
- if(pin){
-  const label=$('grid').querySelector('.space').offsetWidth;
-  const room=scroll.clientWidth-label;
-  scroll.scrollLeft=pin.offsetLeft-label-room*.45;
- }
+ const pin=$('grid').querySelector('.pin'),scroll=$('scroll');
+ $('hint').hidden=scroll.scrollWidth<=scroll.clientWidth;
+ const label=$('grid').querySelector('.space').offsetWidth;
+ scroll.scrollLeft=pin.offsetLeft-label-(scroll.clientWidth-label)*.45;
 }
-function drawChart(){
- let angle=0;
- const arcs=[];
- const legend=types.map((label,i)=>{
- const n=events.filter(e=>e.type===i).length;
- const pct=n/events.length*100;
- arcs.push(colors[i]+' '+angle+'% '+(angle+pct-.6)+'%','#141a23 0 '+(angle+pct)+'%');
- angle+=pct;
- return `<button class="legend" data-type="${i}"><i style="--c:${colors[i]}"></i>${label}<b>${n}</b><small>${Math.round(pct)} %</small></button>`;
- }).join('');
- $('chart').innerHTML=`<div class="ring" style="background:conic-gradient(${arcs.join(',')})"><div><b>${events.length}</b><small>créneaux</small></div></div><div>${legend}</div>`;
-}
-function eventRow(e){
- return `<button class="event" data-event="${events.indexOf(e)}" style="--c:${colors[e.type]}"><time>${clock(e.start)}</time><span><b>${e.name}</b><small>${e.type?types[e.type]+' · ':''}${place(e.space)}</small></span>${icon('right')}</button>`;
-}
+const status=h=>h[1]==='Repos'?'Repos':h[2]?'Fait':'À faire';
 function drawHorses(){
  const query=$('search').value.trim().toLowerCase();
- const rows=names.map((name,i)=>{
- const list=events.filter(e=>e.horse===i);
- const e=list.find(e=>e.end>hour)||list.at(-1);
- return {name,i,e,status:e?state(e):'Repos'};
- });
- const tabs=['Tous','En cours','À venir','Terminé','Repos'];
- $('tabs').innerHTML=tabs.map(t=>`<button data-filter="${t}" aria-pressed="${filter===t}">${t} · ${rows.filter(r=>t==='Tous'||r.status===t).length}</button>`).join('');
- $('horses').innerHTML=rows.filter(r=>(filter==='Tous'||r.status===filter)&&r.name.toLowerCase().includes(query))
- .sort((a,b)=>tabs.indexOf(a.status)-tabs.indexOf(b.status)||(a.e?.start||0)-(b.e?.start||0))
- .map(({name,i,e,status})=>`<button class="horse" data-horse="${i}" style="--c:${e?colors[e.type]:'#a1aec1'}"><span class="avatar">${name[0]}</span><strong>${name}</strong><span>${e?types[e.type]+' · '+e.space.label+'<small>'+period(e)+'</small>':'Aucune activité prévue'}</span><span class="status" style="--c:${status==='En cours'?colors[0]:status==='À venir'?colors[1]:'#a1aec1'}">${status}</span>${icon('right')}</button>`).join('')||'<p>Aucun cheval pour cette sélection.</p>';
+ const tabs=['Tous','À faire','Fait','Repos'];
+ $('tabs').innerHTML=tabs.map(t=>`<button data-filter="${t}" aria-pressed="${filter===t}">${t} · ${horses.filter(h=>t==='Tous'||status(h)===t).length}</button>`).join('');
+ $('horses').innerHTML=horses.map((h,i)=>{
+ const [name,task,done]=h;
+ if((filter!=='Tous'&&status(h)!==filter)||!name.toLowerCase().includes(query))return '';
+ const rest=task==='Repos';
+ return `<button class="horse" data-horse="${i}" style="--c:${rest?'#a1aec1':done?palette[0]:'#86baff'}"><span class="avatar">${name[0]}</span><strong>${name}</strong><span>${task}</span><span class="status">${status(h)}</span>${icon('right')}</button>`;
+ }).join('')||'<p>Aucun cheval pour cette sélection.</p>';
 }
 function modal(title,html){
  $('content').innerHTML=`<small>Simulation · ${clock(hour)}</small><h2 id="modalTitle">${title}</h2>${html}`;
  if(!$('detail').open)$('detail').showModal();
- $('detail').scrollTop=0;
 }
-const list=items=>items.map(eventRow).join('')||'<p>Aucun créneau.</p>';
+function showSpace(s){
+ modal(place(s),s.slots.map((slot,k)=>`<div class="legend"><i style="--c:${palette[k]}"></i>${kinds[k]}<b>${period(slot)}</b></div>`).join(''));
+}
 document.addEventListener('click',event=>{
- const button=event.target.closest('button');
- if(!button)return;
- const d=button.dataset;
- if(d.event!==undefined){
- const e=events[d.event];
- modal(e.name,`<p>${e.horse===null?'Client · Cheval non renseigné':'Cheval'} </p><b>${types[e.type]} · ${e.space.label}</b><p>${period(e)} · ${state(e)}</p>`+(e.horse!==null?`<button class="legend" data-horse="${e.horse}">Voir la journée de ${e.name} ${icon('right')}</button>`:'')+`<button class="legend" data-space="${e.space.id}">Voir les horaires de l’espace ${icon('right')}</button>`);
+ const d=event.target.closest('button')?.dataset;
+ if(!d)return;
+ if(d.group!==undefined){group=+d.group;drawGrid()}
+ if(d.space!==undefined)showSpace(spaces[d.space]);
+ if(d.card==='0')showSpace(spaces[0]);
+ if(+d.card>0){
+ const k=d.card-1;
+ modal(k?kinds[k]:'Horaires des espaces',spaces.slice(1).filter(s=>s.slots[k]).map(s=>`<button class="legend" data-space="${s.id}">${place(s)}<b>${period(s.slots[k])}</b></button>`).join(''));
  }
- if(d.space!==undefined){
- const s=spaces[d.space];
- modal(place(s),`<p>Ouverture de ${clock(s.open)} à ${clock(s.close)} · ${available(s)?'Libre':hour<s.open||hour>=s.close?'Fermé':'Occupé'}</p>`+list(events.filter(e=>e.space===s)));
- }
- if(d.type!==undefined)modal(types[d.type],list(events.filter(e=>e.type===+d.type)));
- if(d.horse!==undefined)modal(names[d.horse],list(events.filter(e=>e.horse===+d.horse)));
  if(d.filter){filter=d.filter;drawHorses()}
- if(d.action==='hours'||d.action==='free'){
- const free=d.action==='free';
- modal(free?'Espaces libres':'Horaires des écuries',(free?'':'<p>Ouverture générale de 07:00 à 21:00</p>')+(spaces.filter(s=>!free||available(s)).map(s=>`<button class="legend" data-space="${s.id}">${place(s)}<b>${clock(s.open)} – ${clock(s.close)}</b></button>`).join('')||'<p>Aucun espace libre.</p>'));
+ if(d.horse!==undefined){
+ const h=horses[d.horse];
+ modal(h[0],`<p>${h[1]} · ${status(h)}</p>`+(h[1]==='Repos'?'':`<button class="legend" data-toggle="${d.horse}">${h[2]?'Remettre à faire':'Marquer comme fait'}</button><p>Essai temporaire, réinitialisé au rechargement.</p>`));
  }
- if(d.action==='running')modal('Activités en cours',list(events.filter(ongoing)));
- if(d.action==='roster'){filter='Tous';$('search').value='';drawHorses();$('search').focus();$('tabs').scrollIntoView({block:'center'})}
+ if(d.toggle!==undefined){
+ const h=horses[d.toggle];h[2]=!h[2];$('detail').close();drawHorses();
+ }
 });
-$('time').oninput=()=>{render();centerTime()};
-$('group').onchange=()=>{drawGrid();centerTime()};
+$('time').oninput=render;
 $('search').oninput=drawHorses;
 window.addEventListener('resize',centerTime);
-drawChart();
 render();
-centerTime();
+drawHorses();

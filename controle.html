@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0c1016">
 <title>Centre de contrôle — Backstage bêta</title>
-<link rel="stylesheet" href="assets/css/controle.css">
-<script defer src="assets/js/controle.js"></script>
+<link rel="stylesheet" href="assets/css/controle.css?v=2">
+<script defer src="assets/js/controle.js?v=2"></script>
 </head>
 <body>
 <header><div class="wrap bar">
@@ -20,14 +20,14 @@
 <div class="stats" id="stats"></div>
 <div class="layout">
 <section class="timeline">
-<div class="line"><h2>Occupation des espaces</h2><select id="group" aria-label="Filtrer les espaces"><option value="all">Tous les espaces</option><option value="work">Travail</option><option value="park">Paddocks</option><option value="free">Libres à cette heure</option></select></div>
-<div class="scroll" id="scroll" tabindex="0" role="region" aria-label="Frise des réservations de 7 h à 21 h"><div id="grid"></div></div>
-<div class="key"><span><i></i>Libre</span><span><i class="closed"></i>Fermé</span><span><i class="mark"></i>Heure simulée</span><small id="hint">↔ Faire défiler</small></div>
+<div class="line"><h2>Horaires d’ouverture</h2><div class="tabs" id="filters" aria-label="Filtrer les horaires"></div></div>
+<div class="key"><span><i style="--c:#6edcb4"></i>Ouverture</span><span><i style="--c:#c3a2ff"></i>Longe autorisée</span><span><i style="--c:#ffbf70"></i>Liberté autorisée</span><span><i class="closed"></i>Hors plage</span><small id="hint">↔ Faire défiler</small></div>
+<div class="scroll" id="scroll" tabindex="0" role="region" aria-label="Horaires de 7 h à 21 h"><div id="grid"></div></div>
+<p class="note">Les plages indiquent les horaires autorisés. La disponibilité dépend des réservations.</p>
 </section>
-<section><h2>Activités du jour</h2><div id="chart"></div></section>
 <section><div class="line"><h2>Suivi des chevaux</h2><input id="search" type="search" placeholder="Rechercher un cheval" aria-label="Rechercher un cheval"></div>
 <div class="tabs" id="tabs"></div><div id="horses"></div></section>
-<section><div class="line"><h2>À venir</h2><span id="count"></span></div><div id="next"></div></section>
+<section><div class="line"><h2>Prochains changements</h2><span id="count"></span></div><div id="next"></div></section>
 </div>
 </main>
 <dialog id="detail" aria-labelledby="modalTitle"><form method="dialog"><button aria-label="Fermer">×</button></form><div id="content"></div></dialog>
